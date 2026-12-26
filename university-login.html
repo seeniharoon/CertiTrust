@@ -22,12 +22,12 @@
       <p class="text-sm text-muted">Academic Credentials Registry System</p>
     </div>
     
-    <form onsubmit="handleUniversityAuth(event)" style="display: block;">
+    <form onsubmit="handleUniversityAuth(event)" autocomplete="off" style="display: block;">
       <div class="form-group">
         <label class="form-label" for="uni-username">Institution Username</label>
         <div style="position: relative;">
           <svg style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--text-light);" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-          <input type="text" id="uni-username" class="form-control" placeholder="e.g., mit_registries" style="padding-left: 2.25rem; width: 100%; box-sizing: border-box;" value="mit_registries" required>
+          <input type="text" id="uni-username" class="form-control" placeholder="Enter institution username" autocomplete="username" style="padding-left: 2.25rem; width: 100%; box-sizing: border-box;" required>
         </div>
       </div>
       
@@ -38,7 +38,7 @@
         </div>
         <div style="position: relative;">
           <svg style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--text-light);" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <input type="password" id="uni-password" class="form-control" placeholder="••••••••" style="padding-left: 2.25rem; width: 100%; box-sizing: border-box;" value="mit_root_pass##" required>
+          <input type="password" id="uni-password" class="form-control" placeholder="Enter password" autocomplete="new-password" style="padding-left: 2.25rem; width: 100%; box-sizing: border-box;" required>
         </div>
       </div>
 
