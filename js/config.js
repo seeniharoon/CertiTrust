@@ -61,7 +61,7 @@ function resetSupabaseConfig() {
 // ----------------------------------------------------
 // Pinata IPFS Configuration (Configure via .env on server or System Settings UI)
 // ----------------------------------------------------
-const DEFAULT_PINATA_GATEWAY = "https://gateway.pinata.cloud";
+const DEFAULT_PINATA_GATEWAY = "https://azure-giant-rodent-714.mypinata.cloud";
 const DEFAULT_PINATA_JWT = "";
 const DEFAULT_PINATA_API_KEY = "";
 const DEFAULT_PINATA_API_SECRET = "";
