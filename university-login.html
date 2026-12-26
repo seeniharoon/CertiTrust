@@ -86,6 +86,23 @@
           alert('This University account access status is: ' + uni.status + '. Only Active accounts can access the registration hub.');
           return;
         }
+        // Establish secure HttpOnly backend session cookie
+        try {
+          const loginRes = await fetch('/api/university/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: user, password: pass })
+          });
+          const loginData = await loginRes.json();
+          if (!loginRes.ok || !loginData.success) {
+            alert('Backend session authentication failed: ' + (loginData.message || 'Please try again.'));
+            return;
+          }
+        } catch (authErr) {
+          alert('Backend authentication error: ' + authErr.message);
+          return;
+        }
         // Save session state details
         sessionStorage.setItem('uni_session', JSON.stringify(uni));
         window.location.href = 'university-dashboard.html';
