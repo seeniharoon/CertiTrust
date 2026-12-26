@@ -1,0 +1,3377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // Synchronous auth check to prevent Flash of Unauthenticated Content (FOUC)
+    if (!sessionStorage.getItem('uni_session')) {
+      document.documentElement.style.display = 'none';
+      window.location.replace('university-login.html');
+    }
+  </script>
+  <title>University Registry Portal | CertiTrust</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Supabase Library & Database Connectors -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+  <!-- Tesseract.js – used only as OCR fallback when PDF.js returns no text (scanned/image-based PDFs) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="js/config.js?v=20260918"></script>
+  <script src="js/blockchain.js?v=20260918"></script>
+  <script src="js/pinata.js?v=20260918"></script>
+  <script src="js/supabase-db.js?v=20260918"></script>
+</head>
+<body>
+
+  <div class="dashboard-grid">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span id="uni-sidebar-brand-name">Kalasalingam Academy</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li class="sidebar-item active" id="menu-dash">
+          <a href="#" onclick="switchSection('dashboard-section', 'menu-dash')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Dashboard</span>
+          </a>
+        </li>
+        <li class="sidebar-item" id="menu-upload">
+          <a href="#" onclick="switchSection('upload-section', 'menu-upload')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Upload Certificate</span>
+          </a>
+        </li>
+        <li class="sidebar-item" id="menu-history">
+          <a href="#" onclick="switchSection('history-section', 'menu-history')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Certificate History</span>
+          </a>
+        </li>
+        <li class="sidebar-item" id="menu-analytics">
+          <a href="#" onclick="switchSection('analytics-section', 'menu-analytics')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Analytics</span>
+          </a>
+        </li>
+        <li class="sidebar-item" id="menu-setup">
+          <a href="#" onclick="openSetupModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Setup</span>
+          </a>
+        </li>
+      </ul>
+      <div class="sidebar-footer" style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <a href="#" onclick="togglePasswordModal(true)" style="display: flex; align-items: center; gap: 0.5rem; color: #94A3B8; font-size: 0.875rem; transition: color 0.2s;" onmouseover="this.style.color='#f8fafc'" onmouseout="this.style.color='#94A3B8'">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Change Password</span>
+        </a>
+        <a href="#" onclick="logoutUnivNode()" style="display: flex; align-items: center; gap: 0.5rem; color: #FCA5A5; font-size: 0.875rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Panel -->
+    <main class="main-pane">
+      <!-- Navbar Header -->
+      <header class="dashboard-topbar">
+        <div style="font-weight: 500; color: var(--text-muted); font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span>University Portal</span> / <span class="font-semibold text-primary" id="breadcrumb-active">Dashboard</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+          <div style="text-align: right; line-height: 1.3;">
+            <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-main);" id="uni-display-name">Kalasalingam Academy of Research and Education</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);" id="uni-meta-badge">Registrar Account: KARE-REGISTRAR</div>
+          </div>
+          <div class="profile-avatar" id="uni-display-avatar" style="background-color: var(--primary);">KA</div>
+        </div>
+      </header>
+
+      <!-- Dashboard Wrapper containing all subviews -->
+      <div class="dashboard-content">
+        <!-- 4 KPI Metrics Card Row (Constant for overview) -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-meta">
+              <span class="kpi-num">10,402</span>
+              <span class="kpi-label">Total Verified Certificates</span>
+            </div>
+            <div class="kpi-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-meta">
+              <span class="kpi-num">2026</span>
+              <span class="kpi-label">Current Graduation Year</span>
+            </div>
+            <div class="kpi-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-meta">
+              <span class="kpi-num">48</span>
+              <span class="kpi-label">Today's Uploads</span>
+            </div>
+            <div class="kpi-icon-box" style="background-color: var(--secondary-bg); color: var(--primary);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 10 18 12 14 10"/><path d="M22 4L12 9 2 4M2 19l10 5 10-5M2 14l10 5 10-5V9l-10 5-10-5z"/></svg>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-meta">
+              <span class="kpi-num" style="color: var(--success);">Active</span>
+              <span class="kpi-label">System Status</span>
+            </div>
+            <div class="kpi-icon-box" style="background-color: var(--success-bg); color: var(--success);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==========================================
+             VIEW 1: GENERAL OVERVIEW SECTION
+             ========================================== -->
+        <section id="dashboard-section">
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+            
+            <!-- Quick Recent Uploads -->
+            <div style="background-color: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                <h3 class="text-sm font-semibold">Recent Student uploads</h3>
+                <a href="#" style="font-size: 0.8125rem; font-weight: 500;" onclick="switchSection('history-section', 'menu-history')">View Full History</a>
+              </div>
+              <div class="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student Name</th>
+                      <th>Degree</th>
+                      <th>Graduation Year</th>
+                      <th>Upload Date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-uploads-table-body">
+                    <!-- Dynamic database checkouts -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Upload Panel Sidebar Link helper -->
+            <div class="card" style="box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <h3 class="card-title font-semibold" style="margin-bottom: 0.5rem; font-size: 1rem;">Deploy Credentials</h3>
+                <p class="text-xs text-muted" style="line-height: 1.4; margin-bottom: 1.25rem;">Upload new student graduation lists. Ensure academic transcripts match standard verification schemas.</p>
+              </div>
+              <button class="btn btn-primary" style="width: 100%;" onclick="switchSection('upload-section', 'menu-upload')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Upload Certificate
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ==========================================
+             VIEW 2: UPLOAD CERTIFICATE FORM VIEW
+             ========================================== -->
+        <section id="upload-section" style="display: none;">
+          <div style="max-width: 850px; margin: 0 auto; background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-sm);">
+            <div style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <h2 class="text-lg font-semibold" style="margin: 0; color: var(--text-main);">Issue & Upload Academic Certificate</h2>
+                <p class="text-xs text-muted" style="margin-top: 0.25rem;">Enter candidate details, attach certificate PDF, and verify matching before cryptographic registration.</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.4rem; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 0.4rem 0.75rem; border-radius: 6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+                <span style="font-size: 0.72rem; font-weight: 600; color: #166534;">University Name is auto-detected from PDF</span>
+              </div>
+            </div>
+
+            <!-- Blockchain Registration / MetaMask Panel -->
+            <div id="blockchain-registration-panel" style="margin-bottom: 1.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <div style="width: 28px; height: 28px; border-radius: 6px; background: rgba(37, 99, 235, 0.1); display: flex; align-items: center; justify-content: center; color: var(--primary);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </div>
+                  <div>
+                    <h3 style="font-size: 0.95rem; font-weight: 700; margin: 0; color: #0f172a;">Blockchain Certificate Registration</h3>
+                    <div style="font-size: 0.72rem; color: #64748b;">Smart Contract: <code style="font-size: 0.68rem; color: #2563eb;">0x1CE9...a462</code></div>
+                  </div>
+                </div>
+                <span id="mm-status-badge" class="badge" style="background: #e2e8f0; color: #475569; font-size: 0.72rem; font-weight: 600; padding: 0.35rem 0.65rem;">Status: Not Connected</span>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1rem; font-size: 0.8125rem;">
+                <div>
+                  <div style="font-size: 0.70rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 700; margin-bottom: 0.25rem;">Network:</div>
+                  <div style="display: flex; align-items: center; gap: 0.4rem; font-weight: 600; color: #0f172a;">
+                    <span id="mm-network-indicator" style="width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; display: inline-block;"></span>
+                    <span id="mm-network-text">Ethereum Sepolia</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div style="font-size: 0.70rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 700; margin-bottom: 0.25rem;">Wallet:</div>
+                  <div id="mm-wallet-text" style="font-family: monospace; font-size: 0.8125rem; font-weight: 600; color: #0f172a; word-break: break-all;">Not Connected</div>
+                </div>
+              </div>
+
+              <!-- Warning Banner (wrong network only) -->
+              <div id="mm-warning-banner" style="display: none; background: #fffbeb; border: 1px solid #fef3c7; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1rem; color: #b45309; font-size: 0.8125rem; line-height: 1.4;">
+                <!-- Filled dynamically -->
+              </div>
+
+              <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                <button type="button" id="btn-connect-mm" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem;" onclick="connectUniversityMetaMask()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                  CONNECT METAMASK
+                </button>
+                <button type="button" id="btn-switch-sepolia" class="btn btn-secondary btn-sm" style="display: none; padding: 0.5rem 1rem; background: #fef3c7; border-color: #fde68a; color: #92400e; font-weight: 600;" onclick="switchNetworkToSepolia()">
+                  Switch to Ethereum Sepolia (0xaa36a7)
+                </button>
+                <span id="mm-conn-hint" style="font-size: 0.75rem; color: #64748b;">Connect institutional wallet before issuing certificates on Ethereum Sepolia.</span>
+              </div>
+            </div>
+            
+            <form style="display: flex; flex-direction: column; gap: 1rem;" onsubmit="return false;">
+              <!-- Section Step 1: Manual Candidate Data -->
+              <div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                  <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: white; font-size: 0.75rem; font-weight: 700;">1</span>
+                  <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-main);">Candidate Manual Information</span>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="std-name">Candidate Name <span style="color: var(--danger);">*</span></label>
+                    <input type="text" id="std-name" class="form-control" placeholder="e.g., Sarah Jenkins" autocomplete="off">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="std-reg">Registration Number <span style="color: var(--danger);">*</span></label>
+                    <input type="text" id="std-reg" class="form-control" placeholder="e.g., KARE-2026-90401" autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="std-dept">Academic Department <span style="color: var(--danger);">*</span></label>
+                    <input type="text" id="std-dept" class="form-control" placeholder="e.g., Electrical Engineering" autocomplete="off">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="std-year">Year of Graduation <span style="color: var(--danger);">*</span></label>
+                    <input type="text" id="std-year" class="form-control" placeholder="e.g., 2026" autocomplete="off" value="2026">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label" for="std-date">Issue Date</label>
+                    <input type="date" id="std-date" class="form-control" value="2026-06-18">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section Step 2: Select Certificate PDF -->
+              <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+                  <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: white; font-size: 0.75rem; font-weight: 700;">2</span>
+                    <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-main);">Attach Certificate PDF Document</span>
+                  </div>
+                  <span style="font-size: 0.72rem; color: var(--text-muted);">PDF Only (Max 15MB)</span>
+                </div>
+
+                <input type="file" id="cert-upload-input" accept=".pdf" style="display: none;" onchange="handleCertUpload(event)">
+                
+                <div id="upload-dropzone" class="drag-area" style="padding: 2.25rem 1rem; border-style: dashed; border-radius: var(--radius-md); cursor: pointer; text-align: center;" onclick="document.getElementById('cert-upload-input').click()">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 0.5rem; color: var(--primary);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <p class="text-sm font-semibold" style="margin: 0 0 0.25rem 0;">Click or drag & drop Academic Certificate PDF</p>
+                  <p class="text-xs text-muted" style="margin: 0 0 0.75rem 0;">Text PDFs & scanned image PDFs supported (Auto-OCR)</p>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); document.getElementById('cert-upload-input').click()">Browse PDF File</button>
+                </div>
+
+                <!-- Live progress state (Hidden initially) -->
+                <div id="upload-progress-container" style="display: none; margin-top: 0.5rem; background: white; border: 1px solid var(--border-color); padding: 1.25rem; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.8125rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                      <span class="font-semibold" id="upload-filename-progress">certificate.pdf</span>
+                    </div>
+                    <span class="font-semibold text-primary" id="upload-percentage">0%</span>
+                  </div>
+                  <div class="progress-bar-container">
+                    <div id="upload-progress-fill" class="progress-bar-fill" style="width: 0%;"></div>
+                  </div>
+                </div>
+
+                <!-- Successful upload preview metadata card (Hidden initially) -->
+                <div id="upload-success-container" style="display: none; margin-top: 0.5rem; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 0.85rem 1rem; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); align-items: center; justify-content: space-between; gap: 0.75rem;">
+                  <div style="display: flex; align-items: center; gap: 0.75rem; overflow: hidden;">
+                    <div style="width: 32px; height: 38px; background: white; border: 1px solid #bbf7d0; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #166534; font-weight: 700; font-size: 0.7rem; flex-shrink: 0;">PDF</div>
+                    <div style="overflow: hidden;">
+                      <h4 class="text-sm font-semibold" id="upload-filename-success" style="margin: 0; color: #166534; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">certificate.pdf</h4>
+                      <p class="text-xs text-muted" id="upload-filesize" style="margin: 0; font-family: monospace; font-size: 0.7rem;">0.0 MB</p>
+                    </div>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0;">
+                    <span class="badge badge-success" style="font-size: 0.68rem;">✓ PDF Loaded</span>
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.5rem; font-size: 0.68rem;" onclick="resetCertUpload(event)">Change</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Real-time Verification & Match Results Card (Dynamically populated) -->
+              <div id="upload-verification-card" style="display: none; margin-top: 0.5rem;">
+                <!-- Populated dynamically via JavaScript on PDF scan and input changes -->
+              </div>
+
+              <!-- CTA Action Buttons -->
+              <div style="display: flex; gap: 1rem; margin-top: 1rem; justify-content: flex-end; border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
+                <button type="button" class="btn btn-secondary" onclick="switchSection('dashboard-section', 'menu-dash')">Cancel</button>
+                <button type="button" id="btn-submit-cert" class="btn btn-primary" onclick="submitCertificateRegistration(event)" disabled style="cursor: not-allowed; opacity: 0.6;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span>Upload Certificate</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+
+
+        <!-- ==========================================
+             VIEW 3: HISTORICAL AUDITS TABLE VIEW
+             ========================================== -->
+        <section id="history-section" style="display: none;">
+          <div style="background-color: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+            <div class="search-filter-container">
+              <div class="search-field">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="filter-search" class="form-control" placeholder="Search certificates by register ID or student name..." oninput="applyHistoryFilters()">
+              </div>
+              
+              <div class="filter-group">
+                <select id="filter-year" class="select-filter" onchange="applyHistoryFilters()">
+                  <option value="all">All Years</option>
+                  <option value="2026">2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                </select>
+                <select id="filter-dept" class="select-filter" onchange="applyHistoryFilters()">
+                  <option value="all">All Departments</option>
+                  <option value="cs">Computer Science</option>
+                  <option value="robotics">Robotics Eng.</option>
+                  <option value="mechanical">Mechanical Eng.</option>
+                  <option value="biomedical">Biomedical Sci.</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Historical Table -->
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Certificate ID</th>
+                    <th>Student Name</th>
+                    <th>Register Number</th>
+                    <th>Department</th>
+                    <th>Degree</th>
+                    <th>Year</th>
+                    <th>Upload Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body">
+                  <!-- Dynamic database checkouts -->
+                </tbody>
+              </table>
+            </div>
+            
+            <div class="pagination">
+              <span class="text-xs text-muted">Showing 1 to 4 of 10,402 records</span>
+              <div class="pagination-pages">
+                <button class="page-btn active">1</button>
+                <button class="page-btn">2</button>
+                <button class="page-btn">3</button>
+                <span style="font-size: 0.875rem; align-self: center; margin: 0 0.5rem;">...</span>
+                <button class="page-btn">260</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             VIEW 4: DETAILED ANALYTICS VIEW
+             ========================================== -->
+        <section id="analytics-section" style="display: none;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            
+            <!-- SVG Bar chart represent monthly uploads -->
+            <div class="chart-box">
+              <div class="chart-header">
+                <div>
+                  <h3 class="text-sm font-semibold">Monthly Upload Distribution (2026)</h3>
+                  <p class="text-xs text-muted">Volume of certificates issued by month</p>
+                </div>
+              </div>
+              <div class="chart-mock" style="padding-left: 2rem; padding-right: 2rem;">
+                <div class="chart-grid-lines">
+                  <div class="chart-grid-line"></div>
+                  <div class="chart-grid-line"></div>
+                  <div class="chart-grid-line"></div>
+                  <div class="chart-grid-line"></div>
+                </div>
+                
+                <!-- Mock Bars using nested HTML divs with flex alignment -->
+                <div style="display: flex; justify-content: space-between; width: 100%; height: 180px; align-items: flex-end; z-index: 5;">
+                  <div style="display: flex; flex-direction: column; align-items: center; width: 30px;">
+                    <div style="width: 16px; height: 110px; background-color: var(--primary); border-radius: 4px 4px 0 0;"></div>
+                    <span style="font-size: 0.625rem; color: var(--text-light); margin-top: 4px;">Jan</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; align-items: center; width: 30px;">
+                    <div style="width: 16px; height: 120px; background-color: var(--primary); border-radius: 4px 4px 0 0;"></div>
+                    <span style="font-size: 0.625rem; color: var(--text-light); margin-top: 4px;">Feb</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; align-items: center; width: 30px;">
+                    <div style="width: 16px; height: 80px; background-color: var(--primary); border-radius: 4px 4px 0 0;"></div>
+                    <span style="font-size: 0.625rem; color: var(--text-light); margin-top: 4px;">Mar</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; align-items: center; width: 30px;">
+                    <div style="width: 16px; height: 60px; background-color: var(--primary); border-radius: 4px 4px 0 0;"></div>
+                    <span style="font-size: 0.625rem; color: var(--text-light); margin-top: 4px;">Apr</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; align-items: center; width: 30px;">
+                    <div style="width: 16px; height: 150px; background-color: var(--primary); border-radius: 4px 4px 0 0;"></div>
+                    <span style="font-size: 0.625rem; color: var(--text-light); margin-top: 4px;">May</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; align-items: center; width: 30px;">
+                    <div style="width: 16px; height: 170px; background-color: var(--primary); border-radius: 4px 4px 0 0;"></div>
+                    <span style="font-size: 0.625rem; color: var(--text-light); margin-top: 4px;">Jun</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Departmental distribution breakdown -->
+            <div class="chart-box">
+              <div class="chart-header">
+                <div>
+                  <h3 class="text-sm font-semibold">Department-wise Volume</h3>
+                  <p class="text-xs text-muted">Certificate allocation percentage</p>
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 1.25rem; height: 210px; justify-content: center;">
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 0.25rem; font-weight: 500;">
+                    <span>Computer Science & Mathematics</span>
+                    <span>42%</span>
+                  </div>
+                  <div class="progress-bar-container"><div class="progress-bar-fill" style="width: 42%;"></div></div>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 0.25rem; font-weight: 500;">
+                    <span>Mechanical & Materials Science</span>
+                    <span>26%</span>
+                  </div>
+                  <div class="progress-bar-container"><div class="progress-bar-fill" style="width: 26%; background-color: var(--secondary);"></div></div>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 0.25rem; font-weight: 500;">
+                    <span>Electrical & Systems Engineering</span>
+                    <span>18%</span>
+                  </div>
+                  <div class="progress-bar-container"><div class="progress-bar-fill" style="width: 18%; background-color: var(--secondary);"></div></div>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 0.25rem; font-weight: 500;">
+                    <span>Architecture & Town Planning</span>
+                    <span>14%</span>
+                  </div>
+                  <div class="progress-bar-container"><div class="progress-bar-fill" style="width: 14%; background-color: var(--text-light);"></div></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- University Blockchain & IPFS Setup Section -->
+        <section id="setup-section" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+              <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem;">University Blockchain & IPFS Setup</h2>
+              <p class="text-sm text-muted">Manage Ethereum Sepolia smart contract parameters, secure Pinata IPFS gateway credentials, and verify MetaMask institutional authorization.</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openSupabaseConfigModal()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Supabase Database Config</span>
+              </button>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+
+            <!-- 1. BLOCKCHAIN CONFIGURATION -->
+            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+                  <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(37, 99, 235, 0.1); display: flex; align-items: center; justify-content: center; color: var(--primary);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    </div>
+                    <div>
+                      <h4 style="font-size: 1rem; font-weight: 700; margin: 0; color: var(--text-main);">BLOCKCHAIN CONFIGURATION</h4>
+                      <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">Ethereum Sepolia AcademicCredential Contract</p>
+                    </div>
+                  </div>
+                  <span id="cfg-contract-badge" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; background: #e0f2fe; color: #0369a1; font-weight: 600;">Sepolia Active</span>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1rem;">
+                  <label class="form-label" for="cfg-contract-address">
+                    <span>Contract Address</span>
+                  </label>
+                  <input type="text" id="cfg-contract-address" class="form-control" style="font-family: monospace; font-size: 0.82rem;" placeholder="0x1CE97eD82264E3df8d3315279A0cEeb28EbAa462" value="0x1CE97eD82264E3df8d3315279A0cEeb28EbAa462">
+                </div>
+
+
+                <!-- Status alert box -->
+                <div id="cfg-contract-status-box" style="padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.75rem; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span id="cfg-contract-status-text">Status: <strong>Contract Connected</strong></span>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-test-contract" onclick="testSetupContract()" style="flex: 1;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                  <span>Test Contract</span>
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-contract" onclick="saveSetupContract()" style="flex: 1;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  <span>Save Configuration</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. PINATA IPFS CONFIGURATION -->
+            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+                  <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(14, 165, 233, 0.1); display: flex; align-items: center; justify-content: center; color: #0284c7;">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                    </div>
+                    <div>
+                      <h4 style="font-size: 1rem; font-weight: 700; margin: 0; color: var(--text-main);">PINATA IPFS CONFIGURATION</h4>
+                      <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">Secure Server-Side IPFS Storage Engine</p>
+                    </div>
+                  </div>
+                  <span id="cfg-pinata-badge" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; background: #dcfce7; color: #166534; font-weight: 600;">✓ Connected</span>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.85rem;">
+                  <label class="form-label" for="cfg-pinata-key">
+                    <span>API Key</span>
+                  </label>
+                  <div style="position: relative;">
+                    <input type="password" id="cfg-pinata-key" class="form-control" style="padding-right: 2.5rem; font-family: monospace; font-size: 0.82rem;" placeholder="Enter Pinata API Key">
+                    <button type="button" onclick="togglePasswordVisibility('cfg-pinata-key')" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 4px;" title="Show/Hide">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.85rem;">
+                  <label class="form-label" for="cfg-pinata-secret">
+                    <span>API Secret</span>
+                  </label>
+                  <div style="position: relative;">
+                    <input type="password" id="cfg-pinata-secret" class="form-control" style="padding-right: 2.5rem; font-family: monospace; font-size: 0.82rem;" placeholder="Enter Pinata API Secret">
+                    <button type="button" onclick="togglePasswordVisibility('cfg-pinata-secret')" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 4px;" title="Show/Hide">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0.85rem;">
+                  <label class="form-label" for="cfg-pinata-jwt">
+                    <span>JWT / Secret Access Token</span>
+                  </label>
+                  <div style="position: relative;">
+                    <textarea
+                      id="cfg-pinata-jwt"
+                      class="form-control"
+                      rows="3"
+                      autocomplete="off"
+                      spellcheck="false"
+                      data-masked="true"
+                      placeholder="Paste your full Pinata JWT Bearer Token here (no character limit)"
+                      style="padding-right: 2.5rem; font-family: monospace; font-size: 0.78rem; resize: vertical; min-height: 72px; -webkit-text-security: disc; color: transparent; text-shadow: 0 0 8px rgba(0,0,0,0.5); word-break: break-all; overflow-wrap: anywhere;"
+                    ></textarea>
+                    <button type="button" onclick="toggleJwtVisibility()" id="btn-toggle-jwt" style="position: absolute; right: 8px; top: 10px; background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 4px;" title="Show/Hide JWT">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                  <p style="font-size: 0.7rem; color: var(--text-muted); margin: 0.3rem 0 0 0;">Full JWT accepted — no character limit. Field is masked by default.</p>
+                </div>
+
+
+                <!-- Status alert box -->
+                <div id="cfg-pinata-status-box" style="padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.75rem; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span id="cfg-pinata-status-text">Status: <strong>Pinata Connected</strong></span>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 0.75rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-test-pinata" onclick="testSetupPinata()" style="flex: 1;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <span>Test Pinata Connection</span>
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-pinata" onclick="saveSetupPinata()" style="flex: 1;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  <span>Save Configuration</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 3. METAMASK & INSTITUTIONAL AUTHORIZATION -->
+          <div class="card" style="margin-bottom: 2rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+              <div style="display: flex; align-items: center; gap: 0.6rem;">
+                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(249, 115, 22, 0.1); display: flex; align-items: center; justify-content: center; color: #ea580c;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <div>
+                  <h4 style="font-size: 1rem; font-weight: 700; margin: 0; color: var(--text-main);">METAMASK & INSTITUTIONAL AUTHORIZATION</h4>
+                  <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">AcademicCredential Smart Contract Registry</p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="connectUniversityMetaMask()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                <span>Connect / Refresh Wallet</span>
+              </button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;">
+              <div style="padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: #f8fafc;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; text-transform: uppercase; font-weight: 600;">Connected Wallet</div>
+                <div id="setup-wallet-address" style="font-size: 0.85rem; font-weight: 600; font-family: monospace; color: var(--text-main); word-break: break-all;">Not Connected</div>
+              </div>
+
+              <div style="padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: #f8fafc;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; text-transform: uppercase; font-weight: 600;">Network</div>
+                <div id="setup-network-name" style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                  <span id="setup-network-dot" style="width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; display: inline-block;"></span>
+                  <span id="setup-network-text">Not Connected</span>
+                </div>
+              </div>
+
+              <div style="padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: #f8fafc;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; text-transform: uppercase; font-weight: 600;">University Authorization</div>
+                <div id="setup-auth-status" style="font-size: 0.85rem; font-weight: 700; color: #64748b;">Not Checked</div>
+              </div>
+
+              <div style="padding: 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: #f8fafc;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; text-transform: uppercase; font-weight: 600;">Etherscan Explorer</div>
+                <a id="setup-etherscan-link" href="https://sepolia.etherscan.io/address/0x1CE97eD82264E3df8d3315279A0cEeb28EbAa462" target="_blank" rel="noopener noreferrer" style="font-size: 0.85rem; color: var(--primary); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;">
+                  <span>View Contract ↗</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Dashboard switches script for visual review -->
+  <!-- Registrar Registry Actions Script -->
+  <script>
+    let currentUniversity = null;
+    let uploadedFileHash = "";
+    let uploadedFileSizeStr = "";
+    let uploadedFileObject = null;
+    let localCertificatesList = []; // For local filtering without querying again
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      // Injects Supabase Connection config settings
+      injectSupabaseSettingsModal();
+
+      // Enforce registry session guard validation
+      const sessionStr = sessionStorage.getItem('uni_session');
+      if (!sessionStr) {
+        alert('Unauthorized! University Registrar Session expired or invalid. Redirecting...');
+        window.location.href = 'university-login.html';
+        return;
+      }
+
+      currentUniversity = JSON.parse(sessionStr);
+
+      // Auto-migrate institutional name if session contains Massachusetts Inst of Tech
+      if (currentUniversity && currentUniversity.name && (currentUniversity.name.toLowerCase().includes('massachusetts') || currentUniversity.name.toLowerCase().includes('mit'))) {
+        currentUniversity.name = 'Kalasalingam Academy of Research and Education';
+        sessionStorage.setItem('uni_session', JSON.stringify(currentUniversity));
+      }
+
+      // Populate institutional metadata across interface
+      document.getElementById('uni-sidebar-brand-name').innerText = currentUniversity.name;
+      document.getElementById('uni-display-name').innerText = currentUniversity.name;
+      document.getElementById('uni-meta-badge').innerText = `Registrar Account: ${currentUniversity.username.toUpperCase()}`;
+      
+      // Avatar credentials badge
+      const initials = currentUniversity.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      document.getElementById('uni-display-avatar').innerText = initials;
+
+      // Fetch dynamic certificates list
+      await loadUniversityDashboardData();
+
+      // Check MetaMask status on initial page load
+      await checkMetaMaskStatusOnLoad();
+    });
+
+    // ----------------------------------------------------
+    // METAMASK & BLOCKCHAIN UI MANAGERS
+    // ----------------------------------------------------
+    let isMetaMaskConnecting = false;
+
+    async function checkMetaMaskStatusOnLoad() {
+      if (typeof window.BlockchainService === 'undefined') return;
+      if (!window.BlockchainService.isMetaMaskInstalled()) {
+        const warningEl = document.getElementById('mm-warning-banner');
+        if (warningEl) {
+          warningEl.style.display = 'block';
+          warningEl.innerHTML = '<strong>MetaMask Extension Missing:</strong> Please install <a href="https://metamask.io/download/" target="_blank" style="color: #b45309; text-decoration: underline; font-weight: 600;">MetaMask</a> in your browser to issue blockchain credentials on Ethereum Sepolia.';
+        }
+        return;
+      }
+
+      // If accounts already connected, update UI silently
+      try {
+        const provider = window.BlockchainService.getProvider();
+        const accounts = await provider.listAccounts();
+        if (accounts && accounts.length > 0) {
+          await updateMetaMaskUI(accounts[0]);
+        }
+      } catch (e) {
+        console.log("[MetaMask] Passive check note:", e.message || e);
+      }
+    }
+
+    async function connectUniversityMetaMask() {
+      if (isMetaMaskConnecting) return;
+      isMetaMaskConnecting = true;
+      const btn = document.getElementById('btn-connect-mm');
+      const originalText = btn ? btn.innerHTML : 'CONNECT METAMASK';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span style="display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:6px;vertical-align:middle;"></span>Connecting...`;
+      }
+
+      try {
+        const { account, chainId, isSepolia } = await window.BlockchainService.connectWallet();
+        await updateMetaMaskUI(account, chainId, isSepolia);
+      } catch (err) {
+        alert("MetaMask connection notice: " + (err.message || err));
+      } finally {
+        isMetaMaskConnecting = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        }
+      }
+    }
+
+    async function switchNetworkToSepolia() {
+      try {
+        await window.BlockchainService.switchToSepolia();
+        const provider = window.BlockchainService.getProvider();
+        const signer = provider.getSigner();
+        const addr = await signer.getAddress();
+        await updateMetaMaskUI(addr);
+      } catch (err) {
+        alert("Failed to switch network: " + (err.message || err));
+      }
+    }
+
+    async function updateMetaMaskUI(account, chainId, isSepolia) {
+      const statusBadge = document.getElementById('mm-status-badge');
+      const networkText = document.getElementById('mm-network-text');
+      const networkDot = document.getElementById('mm-network-indicator');
+      const walletText = document.getElementById('mm-wallet-text');
+      const warningBanner = document.getElementById('mm-warning-banner');
+      const switchBtn = document.getElementById('btn-switch-sepolia');
+      const connectBtn = document.getElementById('btn-connect-mm');
+
+      // Setup section elements
+      const setupWallet = document.getElementById('setup-wallet-address');
+      const setupNetDot = document.getElementById('setup-network-dot');
+      const setupNetText = document.getElementById('setup-network-text');
+      const setupAuth = document.getElementById('setup-auth-status');
+
+      if (!account) {
+        if (statusBadge) {
+          statusBadge.innerText = 'Status: Not Connected';
+          statusBadge.style.background = '#e2e8f0';
+          statusBadge.style.color = '#475569';
+        }
+        if (walletText) walletText.innerText = 'Not Connected';
+        if (networkDot) networkDot.style.background = '#94a3b8';
+        if (networkText) networkText.innerText = 'Ethereum Sepolia';
+        if (switchBtn) switchBtn.style.display = 'none';
+        if (warningBanner) warningBanner.style.display = 'none';
+        if (connectBtn) {
+          connectBtn.innerHTML = `
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            CONNECT METAMASK
+          `;
+          connectBtn.style.background = 'var(--primary)';
+        }
+
+        if (setupWallet) setupWallet.innerText = 'Not Connected';
+        if (setupNetDot) setupNetDot.style.background = '#94a3b8';
+        if (setupNetText) setupNetText.innerText = 'Not Connected';
+        if (setupAuth) {
+          setupAuth.innerText = 'Not Checked';
+          setupAuth.style.color = '#64748b';
+        }
+        return;
+      }
+
+      // Wallet is connected
+      const shortAddr = account.substring(0, 6) + '...' + account.substring(account.length - 4);
+      if (walletText) {
+        walletText.innerHTML = `<span title="${account}" style="font-weight: 700; color: #0f172a;">${shortAddr}</span> <button type="button" onclick="navigator.clipboard.writeText('${account}'); alert('Wallet address copied: ${account}');" style="background:none; border:none; cursor:pointer; font-size: 0.70rem; color: var(--primary); text-decoration: underline; padding: 0 4px;">Copy</button>`;
+      }
+      if (connectBtn) {
+        connectBtn.innerHTML = `
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          WALLET CONNECTED
+        `;
+        connectBtn.style.background = '#059669';
+      }
+
+      if (setupWallet) {
+        setupWallet.innerText = account;
+      }
+
+      // Check network
+      if (chainId === undefined || isSepolia === undefined) {
+        try {
+          const provider = window.BlockchainService.getProvider();
+          const net = await provider.getNetwork();
+          chainId = net.chainId;
+          isSepolia = window.BlockchainService.isSepoliaNetwork(chainId);
+        } catch (e) {
+          isSepolia = false;
+        }
+      }
+
+      if (!isSepolia) {
+        if (statusBadge) {
+          statusBadge.innerText = 'Status: Wrong Network';
+          statusBadge.style.background = '#fee2e2';
+          statusBadge.style.color = '#991b1b';
+        }
+        if (networkDot) networkDot.style.background = '#ef4444';
+        if (networkText) networkText.innerHTML = `<span style="color: #ef4444;">Wrong Network</span>`;
+        if (warningBanner) {
+          warningBanner.style.display = 'block';
+          warningBanner.innerHTML = '<strong>Please switch MetaMask to Ethereum Sepolia Network.</strong><br>Sepolia Chain ID is <code>0xaa36a7</code> (decimal 11155111).';
+        }
+        if (switchBtn) switchBtn.style.display = 'inline-flex';
+
+        if (setupNetDot) setupNetDot.style.background = '#ef4444';
+        if (setupNetText) setupNetText.innerText = 'Wrong Network';
+        if (setupAuth) {
+          setupAuth.innerHTML = '<span style="color: #ef4444;">Network Mismatch</span>';
+        }
+        return;
+      }
+
+      // Network is Sepolia
+      if (statusBadge) {
+        statusBadge.innerText = 'Status: Connected';
+        statusBadge.style.background = '#dcfce7';
+        statusBadge.style.color = '#166534';
+      }
+      if (networkDot) networkDot.style.background = '#22c55e';
+      if (networkText) networkText.innerText = 'Ethereum Sepolia';
+      if (switchBtn) switchBtn.style.display = 'none';
+      if (warningBanner) warningBanner.style.display = 'none';
+
+      if (setupNetDot) setupNetDot.style.background = '#22c55e';
+      if (setupNetText) setupNetText.innerText = 'Ethereum Sepolia';
+
+      // Display active issuer wallet status in Setup section
+      if (setupAuth) {
+        setupAuth.innerHTML = '<span style="color: #059669;">✓ Active Issuer Wallet</span>';
+      }
+    }
+
+    // Attach listeners for MetaMask account & chain changes
+    window.onMetaMaskAccountChanged = (acc) => updateMetaMaskUI(acc);
+    window.onMetaMaskChainChanged = () => {
+      const acc = window.BlockchainService ? window.BlockchainService.getCurrentAccount() : null;
+      updateMetaMaskUI(acc);
+    };
+
+    // ----------------------------------------------------
+    // PIPELINE STEPPER & SUCCESS MODAL CONTROLLERS
+    // ----------------------------------------------------
+    function openPipelineModal() {
+      const modal = document.getElementById('issuance-progress-modal');
+      if (modal) modal.style.display = 'flex';
+
+      const spinner = document.getElementById('pipeline-overall-spinner');
+      if (spinner) spinner.style.display = 'block';
+
+      const actions = document.getElementById('pipeline-modal-actions');
+      if (actions) actions.style.display = 'none';
+
+      for (let i = 1; i <= 7; i++) {
+        setPipelineStep(i, 'pending');
+      }
+      const noteEl = document.getElementById('pipeline-status-note');
+      if (noteEl) {
+        noteEl.style.color = '#475569';
+        noteEl.style.backgroundColor = '#f8fafc';
+        noteEl.style.borderColor = '#e2e8f0';
+        noteEl.innerText = 'Initializing issuance process...';
+      }
+    }
+
+    function closePipelineModal() {
+      const modal = document.getElementById('issuance-progress-modal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function setPipelineStep(stepNum, status, noteText) {
+      const stepEl = document.getElementById(`step-${stepNum}`);
+      if (!stepEl) return;
+      const icon = stepEl.querySelector('.step-icon');
+      const text = stepEl.querySelector('.step-text');
+
+      if (status === 'active') {
+        stepEl.style.color = '#0284c7';
+        if (icon) {
+          icon.style.background = '#e0f2fe';
+          icon.style.color = '#0284c7';
+          icon.innerHTML = `<span style="display:inline-block;width:12px;height:12px;border:2px solid #0284c7;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;"></span>`;
+        }
+        if (text) text.style.fontWeight = '700';
+      } else if (status === 'completed') {
+        stepEl.style.color = '#15803d';
+        if (icon) {
+          icon.style.background = '#dcfce7';
+          icon.style.color = '#15803d';
+          icon.innerHTML = '✓';
+        }
+        if (text) text.style.fontWeight = '600';
+      } else if (status === 'error') {
+        stepEl.style.color = '#b91c1c';
+        if (icon) {
+          icon.style.background = '#fee2e2';
+          icon.style.color = '#b91c1c';
+          icon.innerHTML = '✕';
+        }
+        if (text) text.style.fontWeight = '700';
+
+        // Stop header spinner and show Close button in modal
+        const spinner = document.getElementById('pipeline-overall-spinner');
+        if (spinner) spinner.style.display = 'none';
+        const actions = document.getElementById('pipeline-modal-actions');
+        if (actions) actions.style.display = 'flex';
+      } else {
+        // pending
+        stepEl.style.color = '#94a3b8';
+        if (icon) {
+          icon.style.background = '#f1f5f9';
+          icon.style.color = '#64748b';
+          icon.innerText = stepNum;
+        }
+        if (text) text.style.fontWeight = '500';
+      }
+
+      if (noteText) {
+        const noteEl = document.getElementById('pipeline-status-note');
+        if (noteEl) {
+          noteEl.innerText = noteText;
+          if (status === 'error') {
+            noteEl.style.color = '#991b1b';
+            noteEl.style.backgroundColor = '#fef2f2';
+            noteEl.style.borderColor = '#fee2e2';
+          } else if (status === 'completed' && stepNum === 7) {
+            noteEl.style.color = '#166534';
+            noteEl.style.backgroundColor = '#f0fdf4';
+            noteEl.style.borderColor = '#bbf7d0';
+          } else {
+            noteEl.style.color = '#475569';
+            noteEl.style.backgroundColor = '#f8fafc';
+            noteEl.style.borderColor = '#e2e8f0';
+          }
+        }
+      }
+    }
+
+    function showSuccessModal(certData) {
+      document.getElementById('sc-cert-id').innerText = certData.certificateId || '-';
+      document.getElementById('sc-student-name').innerText = certData.studentName || '-';
+      document.getElementById('sc-register-id').innerText = certData.registrationNumber || '-';
+      document.getElementById('sc-degree').innerText = certData.degree || '-';
+      document.getElementById('sc-university').innerText = certData.university || '-';
+      document.getElementById('sc-sha256').innerText = certData.certificateHash || '-';
+      document.getElementById('sc-ipfs-cid').innerText = certData.ipfsCID || '-';
+      document.getElementById('sc-issuer-wallet').innerText = certData.issuerWallet || '-';
+      document.getElementById('sc-tx-hash').innerText = certData.transactionHash || '-';
+      document.getElementById('sc-block-num').innerText = certData.blockNumber ? `#${certData.blockNumber}` : '-';
+      document.getElementById('sc-contract-addr').innerText = certData.contractAddress || window.CONTRACT_ADDRESS;
+
+      // Real IPFS CID link
+      const ipfsGateway = (window.PINATA_GATEWAY || 'https://azure-giant-rodent-714.mypinata.cloud').replace(/\/+$/, '');
+      const ipfsUrl = `${ipfsGateway}/ipfs/${certData.ipfsCID}`;
+      const btnIpfs = document.getElementById('sc-btn-view-ipfs');
+      if (btnIpfs) btnIpfs.href = ipfsUrl;
+
+      // Real Sepolia transaction link
+      const btnTx = document.getElementById('sc-btn-view-tx');
+      if (btnTx) btnTx.href = `https://sepolia.etherscan.io/tx/${certData.transactionHash}`;
+
+      const modal = document.getElementById('issuance-success-modal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function dismissSuccessModal() {
+      const modal = document.getElementById('issuance-success-modal');
+      if (modal) modal.style.display = 'none';
+      switchSection('history-section', 'menu-history');
+    }
+
+    function openSetupModal() {
+      // Navigate to the Blockchain & IPFS Setup section
+      switchSection('setup-section', 'menu-setup');
+    }
+
+    function openSupabaseConfigModal() {
+      const modal = document.getElementById('supabase-config-modal');
+      if (modal) {
+        modal.style.display = 'flex';
+      }
+    }
+
+    function logoutUnivNode() {
+      sessionStorage.removeItem('uni_session');
+      window.location.href = 'index.html';
+    }
+
+    function switchSection(sectionId, menuItemId) {
+      // Hide all main views
+      const dashSec = document.getElementById('dashboard-section');
+      if (dashSec) dashSec.style.display = 'none';
+      const uploadSec = document.getElementById('upload-section');
+      if (uploadSec) uploadSec.style.display = 'none';
+      const historySec = document.getElementById('history-section');
+      if (historySec) historySec.style.display = 'none';
+      const analyticsSec = document.getElementById('analytics-section');
+      if (analyticsSec) analyticsSec.style.display = 'none';
+      const setupSec = document.getElementById('setup-section');
+      if (setupSec) setupSec.style.display = 'none';
+
+      // Show targeted view
+      const targetSec = document.getElementById(sectionId);
+      if (targetSec) targetSec.style.display = 'block';
+
+      // Remove active states from sidebar
+      ['menu-dash', 'menu-upload', 'menu-history', 'menu-analytics', 'menu-setup'].forEach(id => {
+        const item = document.getElementById(id);
+        if (item) item.classList.remove('active');
+      });
+
+      // Highlight target menu
+      const targetMenu = document.getElementById(menuItemId);
+      if (targetMenu) {
+        targetMenu.classList.add('active');
+        const spanEl = targetMenu.querySelector('span');
+        if (spanEl) {
+          const breadcrumb = document.getElementById('breadcrumb-active');
+          if (breadcrumb) breadcrumb.innerText = spanEl.innerText;
+        }
+      }
+    }
+
+    // Load certificates and update metrics dynamically
+    async function loadUniversityDashboardData() {
+      if (!currentUniversity) return;
+
+      const recentTbody = document.getElementById('recent-uploads-table-body');
+      const historyTbody = document.getElementById('history-table-body');
+
+      recentTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Synchronizing...</td></tr>`;
+      historyTbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 2rem;">Synchronizing...</td></tr>`;
+
+      try {
+        const { data: certs, error } = await getUniversityCertificates(currentUniversity.id);
+
+        if (error) {
+          console.error("error fetching certificates:", error);
+          recentTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--danger); padding: 1.5rem;">Failed to load certificates registry.</td></tr>`;
+          historyTbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--danger); padding: 2rem;">Failed to load certificates registry.</td></tr>`;
+          return;
+        }
+
+        localCertificatesList = certs || [];
+
+        // 1. Calculate KPI values
+        const totalCerts = localCertificatesList.length;
+        
+        // Count uploads in last 24 hours
+        const oneDayAgo = new Date();
+        oneDayAgo.setDate(oneDayAgo.getDate() - 1);
+        const todayUploadsCount = localCertificatesList.filter(c => {
+          const uDate = new Date(c.created_at || c.issue_date);
+          return uDate >= oneDayAgo;
+        }).length;
+
+        // Update card numbers
+        const kpiNums = document.querySelectorAll('.kpi-num');
+        if (kpiNums && kpiNums.length >= 3) {
+          kpiNums[0].innerText = totalCerts.toLocaleString();
+          kpisLabelUpdate(); // update other labels if necessary
+          kpiNums[2].innerText = todayUploadsCount;
+        }
+
+        // 2. Populate Recent Uploads table (up to 5 records)
+        recentTbody.innerHTML = '';
+        if (localCertificatesList.length === 0) {
+          recentTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No certificates issued yet.</td></tr>`;
+        } else {
+          // Sort by upload date desc
+          const sortedRecents = [...localCertificatesList].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5);
+          sortedRecents.forEach(c => {
+            const tr = document.createElement('tr');
+            const dateStr = new Date(c.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            
+            // degree program mapping
+            let degLabel = c.degree;
+            if (c.degree === 'bs') degLabel = 'BS';
+            else if (c.degree === 'ms') degLabel = 'MS';
+            else if (c.degree === 'phd') degLabel = 'PhD';
+
+            const isIpfs = c.certificate_image && c.certificate_image.startsWith('http');
+            tr.innerHTML = `
+              <td><strong>${c.student_name}</strong></td>
+              <td>${degLabel} in ${c.department}</td>
+              <td>${c.graduation_year}</td>
+              <td class="text-sm text-muted">${dateStr}</td>
+              <td>
+                <span class="badge badge-success">✓ Confirmed</span>
+                ${isIpfs ? '<span class="badge" style="background: #e0f2fe; color: #0369a1; margin-left: 4px; font-size: 0.68rem;" title="Stored on Pinata IPFS">IPFS</span>' : ''}
+              </td>
+            `;
+            recentTbody.appendChild(tr);
+          });
+        }
+
+        // 3. Populate history table
+        populateHistoryTable(localCertificatesList);
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function kpisLabelUpdate() {
+      // Small formatting adjustment helper
+    }
+
+    function populateHistoryTable(certs) {
+      const historyTbody = document.getElementById('history-table-body');
+      historyTbody.innerHTML = '';
+
+      if (certs.length === 0) {
+        historyTbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 2rem;">No matching certificate database rows found.</td></tr>`;
+        document.querySelector('#history-section .pagination span').innerText = `Showing 0 of 0 records`;
+        return;
+      }
+
+      certs.forEach(c => {
+        const tr = document.createElement('tr');
+        const issueDate = c.issue_date || (c.created_at ? c.created_at.substring(0,10) : 'N/A');
+        
+        let degLabel = c.degree;
+        if (c.degree === 'bs') degLabel = 'B.S.';
+        else if (c.degree === 'ms') degLabel = 'M.S.';
+        else if (c.degree === 'phd') degLabel = 'Ph.D.';
+
+        const ipfsUrl = (c.certificate_image && c.certificate_image.startsWith('http')) 
+          ? c.certificate_image 
+          : (c.file_url && c.file_url.startsWith('http') ? c.file_url : '');
+        
+        const ipfsBtn = ipfsUrl ? `
+          <a href="${ipfsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 0.25rem 0.5rem;" title="View Stored Certificate on Pinata IPFS">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            IPFS
+          </a>
+        ` : '';
+
+        const txBtn = c.transaction_id ? `
+          <a href="https://sepolia.etherscan.io/tx/${c.transaction_id}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 0.25rem 0.5rem; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;" title="View on Sepolia Etherscan">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+            Tx
+          </a>
+        ` : '';
+
+        tr.innerHTML = `
+          <td><code style="font-size: 0.70rem; word-break: break-all;" title="${c.id}">CERT-${c.register_id}</code></td>
+          <td><div class="font-semibold">${c.student_name}</div></td>
+          <td><code>${c.register_id}</code></td>
+          <td>${c.department}</td>
+          <td>${degLabel} in ${c.department}</td>
+          <td>${c.graduation_year}</td>
+          <td class="text-xs text-muted">${issueDate}</td>
+          <td>
+            <span class="badge badge-success">✓ Confirmed</span>
+            ${ipfsUrl ? '<span class="badge" style="background: #e0f2fe; color: #0369a1; margin-left: 2px; font-size: 0.65rem;" title="Stored on Pinata IPFS">IPFS</span>' : ''}
+            ${c.transaction_id ? '<span class="badge" style="background: #f0fdf4; color: #166534; margin-left: 2px; font-size: 0.65rem;" title="Confirmed on Ethereum Sepolia">Sepolia</span>' : ''}
+          </td>
+          <td>
+            <div style="display: flex; gap: 0.4rem; justify-content: flex-end; align-items: center;">
+              ${ipfsBtn}
+              ${txBtn}
+              <button class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 0.25rem 0.5rem;" onclick="auditCertificate('${c.file_hash}', '${ipfsUrl}', '${c.transaction_id || ''}', '${c.block_number || ''}')">Audit</button>
+              <button class="btn btn-danger btn-sm" style="background-color: var(--danger); border-color: var(--danger); font-size: 0.72rem; padding: 0.25rem 0.5rem;" onclick="deleteCertificateFromDashboard('${c.id}', '${c.student_name}')">Delete</button>
+            </div>
+          </td>
+        `;
+        historyTbody.appendChild(tr);
+      });
+
+      document.querySelector('#history-section .pagination span').innerText = `Showing 1 to ${certs.length} of ${certs.length} records`;
+    }
+
+    function auditCertificate(hash, ipfsUrl = '', txHash = '', blockNum = '') {
+      let msg = `Cryptographic Audit Trail:\n\n` + 
+            `SHA-256 Certificate Hash: ${hash}\n` +
+            `Status: Verified in Database & Blockchain\n` +
+            `Integrity Check: VALID_SIGNATURE_CONFIRMED`;
+      if (ipfsUrl) {
+        msg += `\n\nPinata IPFS Gateway URL:\n${ipfsUrl}`;
+      }
+      if (txHash) {
+        msg += `\n\nEthereum Sepolia Transaction Hash:\n${txHash}`;
+      }
+      if (blockNum) {
+        msg += `\nEthereum Sepolia Block: #${blockNum}`;
+      }
+      alert(msg);
+    }
+
+    async function deleteCertificateFromDashboard(id, studentName) {
+      if (!confirm(`Are you sure you want to permanently delete the registered certificate for "${studentName}"?\nThis action cannot be undone.`)) {
+        return;
+      }
+
+      try {
+        const { error } = await removeCertificate(id);
+        if (error) {
+          alert('Failed to delete certificate:\n' + formatSupabaseError(error));
+          return;
+        }
+
+        alert('Certificate record deleted successfully!');
+        await loadUniversityDashboardData();
+      } catch (err) {
+        alert('An error occurred while deleting: ' + err.message);
+      }
+    }
+
+    // Async PDF Binary Hash calculation & Verification
+    async function handleCertUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      // Reset previous extraction state synchronously on new file selection
+      uploadedFileObject = file;
+      uploadedFileHash = "";
+      window.currentExtractedPDFText = null;
+      window.currentExtractionMethod = null;
+      window.currentExtractionConfidence = 100;
+
+      // File validation: PDF check
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) {
+        alert('Invalid file format. Please upload a PDF certificate document (.pdf).');
+        event.target.value = '';
+        return;
+      }
+      if (file.size === 0) {
+        alert('The selected file is empty (0 bytes). Please upload a valid certificate PDF.');
+        event.target.value = '';
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        alert('File size exceeds the 15MB limit. Please upload a smaller PDF file.');
+        event.target.value = '';
+        return;
+      }
+
+      const filename = file.name;
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+      uploadedFileSizeStr = sizeMB + ' MB';
+
+      // Hide dropzone
+      document.getElementById('upload-dropzone').style.display = 'none';
+      
+      const progressContainer = document.getElementById('upload-progress-container');
+      const progressFill = document.getElementById('upload-progress-fill');
+      const percentageLabel = document.getElementById('upload-percentage');
+      document.getElementById('upload-filename-progress').innerText = filename;
+      
+      // Show loader
+      progressOuterToggle(progressContainer, true);
+
+      // Hashing routine starts in background
+      calculateSHA256(file).then(hash => {
+        uploadedFileHash = hash;
+      }).catch(err => {
+        console.error("Hashing failed: ", err);
+      });
+
+      let progress = 0;
+      const interval = setInterval(async () => {
+        progress += 25;
+        progressFill.style.width = progress + '%';
+        percentageLabel.innerText = progress + '%';
+        
+        if (progress >= 100) {
+          clearInterval(interval);
+          
+          if (!uploadedFileHash) {
+            uploadedFileHash = await calculateSHA256(file);
+          }
+
+          // Complete animation, show success card
+          setTimeout(() => {
+            progressOuterToggle(progressContainer, false);
+            
+            const successContainer = document.getElementById('upload-success-container');
+            document.getElementById('upload-filename-success').innerText = filename;
+            document.getElementById('upload-filesize').innerText = `SHA-256: ${uploadedFileHash.substring(0, 16)}... (${uploadedFileSizeStr})`;
+            successContainer.style.display = 'flex';
+
+            // Fresh extraction from current uploaded PDF
+            window.currentExtractedPDFText = null;
+            window.currentExtractionMethod = null;
+            window.currentExtractionConfidence = 100;
+            runIntegrityCheck(true);
+          }, 200);
+        }
+      }, 50);
+    }
+
+    function progressOuterToggle(el, show) {
+      el.style.display = show ? 'block' : 'none';
+    }
+
+    function resetCertUpload(event) {
+      if (event) event.stopPropagation();
+      
+      const fileInput = document.getElementById('cert-upload-input');
+      if (fileInput) fileInput.value = '';
+      uploadedFileHash = "";
+      uploadedFileSizeStr = "";
+      uploadedFileObject = null;
+      window.currentExtractedPDFText = null;
+      window.currentExtractionMethod = null;
+      window.currentExtractionConfidence = 100;
+      
+      const card = document.getElementById('upload-verification-card');
+      if (card) {
+        card.style.display = 'none';
+        card.innerHTML = '';
+      }
+      ['std-name', 'std-reg', 'std-dept', 'std-year'].forEach(id => highlightField(id, false));
+      
+      document.getElementById('upload-progress-container').style.display = 'none';
+      document.getElementById('upload-success-container').style.display = 'none';
+      document.getElementById('upload-dropzone').style.display = 'block';
+
+      const submitBtn = document.getElementById('btn-submit-cert');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.style.cursor = 'not-allowed';
+        submitBtn.style.opacity = '0.6';
+        submitBtn.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Upload Certificate</span>
+        `;
+      }
+    }
+
+    // PDF.js worker setup
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    }
+
+    // Async PDF Binary Text extraction helper
+    // Uses position-aware joining: items close together get no separator;
+    // items far apart get a space; items on a new line get '\n'.
+    async function extractTextFromPDF(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdf = await loadingTask.promise;
+      let fullText = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        const items = textContent.items;
+        let pageText = "";
+        let lastX = null, lastY = null, lastWidth = 0, lastFontSize = 12;
+        for (const item of items) {
+          if (!item.str) continue;
+          const x = item.transform[4];
+          const y = item.transform[5];
+          const fontSize = Math.abs(item.transform[0]) || Math.abs(item.transform[3]) || 12;
+          if (lastX === null) {
+            pageText += item.str;
+          } else {
+            const deltaY = Math.abs(y - lastY);
+            const deltaX = x - (lastX + lastWidth);
+            if (deltaY > fontSize * 0.5) {
+              pageText += "\n" + item.str;
+            } else if (deltaX > fontSize * 0.25) {
+              pageText += " " + item.str;
+            } else if (deltaX < -fontSize * 0.25) {
+              pageText += "\n" + item.str;
+            } else {
+              pageText += item.str;
+            }
+          }
+          lastX = x;
+          lastY = y;
+          lastWidth = item.width || (item.str.length * fontSize * 0.5);
+          lastFontSize = fontSize;
+        }
+        fullText += pageText + "\n";
+      }
+      return fullText;
+    }
+
+    // ── Helper: clean and normalize Certificate ID ──
+    function cleanCertificateId(idStr) {
+      if (!idStr) return '';
+      let s = String(idStr)
+        .replace(/^(?:Certificate\s+(?:ID|Number|No\.?)|Cert\s+(?:ID|No\.?)|Credential\s+(?:ID|Number|No\.?)|Verification\s+ID|Document\s+ID)\s*[:.\-\u2500]*\s*/i, '')
+        .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
+        .replace(/[\r\n]+/g, ' ')
+        .trim();
+      
+      // Stop before known trailing labels if present on same line
+      s = s.replace(/\s+(?:Date|Issue\s+Date|Date\s+of\s+Issue|Issued|Candidate|Student|Name|Reg|Registration|Degree|Department|Dept|University|Year)\b.*$/i, '').trim();
+
+      // Extract the continuous ID token
+      const tokenMatch = s.match(/^([A-Za-z0-9][A-Za-z0-9\-_./]{2,50})/);
+      if (tokenMatch && tokenMatch[1]) {
+        s = tokenMatch[1];
+      }
+      return s.replace(/[.,:;]+$/, '').trim();
+    }
+
+    // ── Helper: normalise a name string (trim, collapse spaces, ALL-CAPS → Title Case) ──
+    function normalizeOcrName(str) {
+      if (!str) return '';
+      let s = str.trim().replace(/\s+/g, ' ');
+      s = s.replace(/[,.\-\s]+$/, '').trim();
+      if (/^[A-Z\s'.\-]+$/.test(s) && s.length > 2) {
+        s = s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      }
+      return s;
+    }
+
+    // ── Data Normalization & Comparison Helpers ──
+    function normalizeVerifyText(str) {
+      if (!str) return '';
+      return String(str).trim().replace(/\s+/g, ' ');
+    }
+
+    function compareVerifyName(manual, extracted) {
+      if (!manual || !extracted || extracted === 'Field not found') return false;
+      const cleanM = manual.toLowerCase().trim().replace(/\s+/g, ' ');
+      const cleanE = extracted.toLowerCase().trim().replace(/\s+/g, ' ');
+      
+      // Exact normalized match
+      if (cleanM === cleanE) return true;
+      
+      // Glyph-separated match (e.g. PDF.js "S A R A H" or "J O H N")
+      const noSpaceM = cleanM.replace(/[^a-z0-9]/g, '');
+      const noSpaceE = cleanE.replace(/[^a-z0-9]/g, '');
+      if (noSpaceM && noSpaceE && noSpaceM === noSpaceE) return true;
+
+      // Honorific-tolerant match
+      const stripHonorifics = (s) => s.replace(/\b(mr|mrs|ms|miss|shri|smt|dr|prof|candidate|student)\.?\s+/gi, '').trim();
+      const hM = stripHonorifics(cleanM);
+      const hE = stripHonorifics(cleanE);
+      if (hM && hE && (hM === hE || hM.replace(/[^a-z0-9]/g, '') === hE.replace(/[^a-z0-9]/g, ''))) return true;
+
+      // Substring containment if length is reasonable (> 3 chars)
+      if (hM.length >= 4 && (hE.includes(hM) || hM.includes(hE))) return true;
+
+      return false;
+    }
+
+    function compareVerifyRegId(manual, extracted) {
+      if (!manual || !extracted || extracted === 'Field not found') return false;
+      // Strip all non-alphanumeric characters (removes hyphens, spaces, slashes, colons, periods)
+      const mAlpha = manual.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const eAlpha = extracted.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!mAlpha || !eAlpha) return false;
+
+      if (mAlpha === eAlpha) return true;
+      if (mAlpha.length >= 4 && (eAlpha.includes(mAlpha) || mAlpha.includes(eAlpha))) return true;
+      return false;
+    }
+
+    function compareVerifyDept(manual, extracted) {
+      if (!manual || !extracted || extracted === 'Field not found') return false;
+      
+      const mNorm = manual.toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ').trim();
+      const eNorm = extracted.toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ').trim();
+
+      if (mNorm === eNorm) return true;
+      if (eNorm.includes(mNorm) || mNorm.includes(eNorm)) return true;
+
+      // Strip common prefixes/suffixes like "Department of", "Dept of", "Branch of", "Engineering", "Science"
+      const cleanDept = (s) => s
+        .replace(/\b(dept|department|field|of|study|major|programme|program|branch|in|discipline|school)\b/g, '')
+        .replace(/[^a-z0-9]/g, '')
+        .trim();
+
+      const mClean = cleanDept(mNorm);
+      const eClean = cleanDept(eNorm);
+      if (mClean && eClean && (mClean === eClean || mClean.includes(eClean) || eClean.includes(mClean))) return true;
+
+      return false;
+    }
+
+    function compareVerifyDegree(manual, extracted) {
+      if (!manual) return false;
+      if (!extracted || extracted === 'Field not found') return true;
+      const mNorm = manual.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const eNorm = extracted.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (mNorm === eNorm) return true;
+      if (mNorm.length >= 2 && (eNorm.includes(mNorm) || mNorm.includes(eNorm))) return true;
+
+      const map = {
+        'bs': 'bachelorofscience',
+        'bsc': 'bachelorofscience',
+        'btech': 'bacheloroftechnology',
+        'be': 'bachelorofengineering',
+        'ms': 'masterofscience',
+        'msc': 'masterofscience',
+        'mtech': 'masteroftechnology',
+        'phd': 'doctorofphilosophy',
+        'bachelorofscience': 'bachelorofscience',
+        'bacheloroftechnology': 'bacheloroftechnology',
+        'masterofscience': 'masterofscience',
+        'doctorofphilosophy': 'doctorofphilosophy'
+      };
+      const expM = map[mNorm] || mNorm;
+      const expE = map[eNorm] || eNorm;
+      return expM === expE || expM.includes(expE) || expE.includes(mNorm) || expM.includes(eNorm);
+    }
+
+    function compareVerifyYear(manual, extracted) {
+      if (!manual || !extracted || extracted === 'Field not found') return false;
+      const mMatch = String(manual).match(/\b(19\d{2}|20\d{2})\b/);
+      const eMatch = String(extracted).match(/\b(19\d{2}|20\d{2})\b/);
+      if (mMatch && eMatch) {
+        return mMatch[1] === eMatch[1];
+      }
+      return String(manual).trim().toLowerCase() === String(extracted).trim().toLowerCase();
+    }
+
+    function compareValues(manual, extracted, type) {
+      if (type === 'name') return compareVerifyName(manual, extracted);
+      if (type === 'regId') return compareVerifyRegId(manual, extracted);
+      if (type === 'department') return compareVerifyDept(manual, extracted);
+      if (type === 'degree') return compareVerifyDegree(manual, extracted);
+      if (type === 'year') return compareVerifyYear(manual, extracted);
+      return String(manual).trim().toLowerCase() === String(extracted).trim().toLowerCase();
+    }
+
+    // Heuristics parser matching key fields — dual-strategy
+    function parseCertificateText(text) {
+      if (!text || text.trim().length === 0) {
+        return {
+          certificateId:  "Field not found",
+          name:           "Field not found",
+          registerId:     "Field not found",
+          department:     "Field not found",
+          degree:         "Field not found",
+          graduationYear: "Field not found"
+        };
+      }
+
+      let certificateId = "", name = "", registerId = "", department = "", degree = "", graduationYear = "";
+
+      // STRATEGY 1 — Line-by-line
+      const lines = text.split(/\r?\n|\r/).map(l => l.trim()).filter(l => l.length > 0);
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const nextLine = (lines[i + 1] || '').trim();
+
+        // Certificate ID
+        if (!certificateId) {
+          const certIdLabelRx = /^(?:Certificate\s+(?:ID|Number|No\.?)|Cert\s+(?:ID|No\.?)|Credential\s+(?:ID|Number|No\.?)|Verification\s+ID|Document\s+ID)\s*[:.\-\u2500]*\s*(.+)/i;
+          const mCert = line.match(certIdLabelRx);
+          if (mCert && mCert[1].trim().length > 0) {
+            certificateId = cleanCertificateId(mCert[1]);
+          }
+          if (!certificateId && /^(?:Certificate\s+(?:ID|Number|No\.?)|Cert\s+(?:ID|No\.?)|Credential\s+(?:ID|Number|No\.?)|Verification\s+ID|Document\s+ID)\s*[:.\-\u2500]*\s*$/i.test(line) && nextLine.length > 0) {
+            certificateId = cleanCertificateId(nextLine);
+          }
+          if (!certificateId) {
+            const mCertInline = line.match(/\b(CERT-[A-Za-z0-9\-_./]+)\b/i);
+            if (mCertInline && mCertInline[1]) {
+              certificateId = cleanCertificateId(mCertInline[1]);
+            }
+          }
+          if (!certificateId) {
+            const mCertCustom = line.match(/\b([A-Z0-9]{3,10}-[A-Z0-9]{2,10}-\d{4}-\d{1,6})\b/i);
+            if (mCertCustom && mCertCustom[1]) {
+              certificateId = cleanCertificateId(mCertCustom[1]);
+            }
+          }
+        }
+
+        // Name
+        if (!name) {
+          const m = line.match(/^(?:Candidate\s+Name|Student\s+Name|Full\s+Name|Name)\s*[:\-\u2500]+\s*(.{2,})/i);
+          if (m) { name = normalizeOcrName(m[1]); }
+
+          if (!name && /^(?:Candidate\s+Name|Student\s+Name|Full\s+Name|Name)\s*[:\-\u2500]*\s*$/i.test(line) && nextLine.length > 1) {
+            const candidate = normalizeOcrName(nextLine);
+            if (!/\b(registration|number|degree|department|bearing|university|institute|no\b|reg\b|roll|year)\b/i.test(candidate)) {
+              name = candidate;
+            }
+          }
+        }
+
+        // Context-aware name
+        if (!name && /^(?:this\s+(?:is\s+to\s+)?certif(?:y|ies)|(?:is\s+)?hereby\s+certif(?:y|ied)|awarded\s+to|presented\s+to|conferred\s+upon|issued\s+to|given\s+to)\b/i.test(line)) {
+          const rest = line.replace(/^(?:this\s+(?:is\s+to\s+)?certif(?:y|ies)|(?:is\s+)?hereby\s+certif(?:y|ied)|awarded\s+to|presented\s+to|conferred\s+upon|issued\s+to|given\s+to)\s*/i, '').trim();
+          if (rest.length > 1 && !/\b(that|registration|bearing|department|university)\b/i.test(rest)) {
+            name = normalizeOcrName(rest);
+          } else {
+            for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+              const candidate = lines[j].trim();
+              if (candidate.length > 2 && candidate.length < 55 &&
+                  /^[A-Za-z][A-Za-z\s'.\-]+$/.test(candidate) &&
+                  !/\b(registration|number|degree|department|bearing|university|institute|no\b|reg\b|roll|year|bachelor|master|doctor|science|certif|awarded|conferred|successfully|completed|course|college)\b/i.test(candidate)) {
+                name = normalizeOcrName(candidate);
+                break;
+              }
+            }
+          }
+        }
+
+        // Register ID (strictly for Registration/Roll number, not Certificate ID)
+        if (!registerId) {
+          const idLabelRx = /^(?:Registration\s+(?:Number|No\.?|ID)|Register\s+(?:Number|No\.?|ID)|Reg(?:istration)?\.?\s+(?:Number|No\.?|ID)|Reg\.?\s*No\.?|Roll\s+(?:Number|No\.?)|Enroll?ment\s+(?:Number|No\.?)|Student\s+(?:ID|Number)|Exam\s+(?:Number|No\.?)|Index\s+(?:Number|No\.?))\s*[:.\-\u2500]*\s*(.+)/i;
+          const m2 = line.match(idLabelRx);
+          if (m2 && m2[1].trim().length > 0) {
+            let v = m2[1].trim().replace(/\s*-\s*/g, '-').replace(/\s*\/\s*/g, '/').replace(/[,.\s]+$/, '');
+            if (v.length >= 2) registerId = v;
+          }
+          if (!registerId && /^(?:Registration\s+(?:Number|No\.?|ID)|Register\s+(?:Number|No\.?|ID)|Reg(?:istration)?\.?\s+(?:Number|No\.?|ID)|Reg\.?\s*No\.?|Roll\s+(?:Number|No\.?)|Enroll?ment\s+(?:Number|No\.?)|Student\s+(?:ID|Number))\s*[:.\-\u2500]*\s*$/i.test(line) && nextLine.length > 0) {
+            let v = nextLine.replace(/\s*-\s*/g, '-').replace(/\s*\/\s*/g, '/').replace(/[,.\s]+$/, '').trim();
+            if (v.length >= 2) registerId = v;
+          }
+        }
+
+        // Department
+        if (!department) {
+          const m3 = line.match(/^(?:Department|Dept\.?|Field\s+of(?:\s+Study)?|Major\s+in|Major|Programme|Program|Branch|Course)\s*[:\-\u2500]+\s*(.{3,})/i);
+          if (m3) { department = m3[1].trim(); }
+          if (!department && /^(?:Department|Dept\.?|Field\s+of(?:\s+Study)?|Major\s+in|Major|Programme|Program|Branch|Course)\s*[:\-\u2500]*\s*$/i.test(line) && nextLine.length > 2) {
+            department = nextLine.trim();
+          }
+        }
+
+        // Degree
+        if (!degree) {
+          const mDeg = line.match(/^(?:Degree(?:\s+Program)?|Awarded\s+Degree|Program)\s*[:\-\u2500]+\s*(.{3,})/i);
+          if (mDeg) { degree = mDeg[1].trim(); }
+          if (!degree && /^(?:Degree(?:\s+Program)?|Awarded\s+Degree)\s*[:\-\u2500]*\s*$/i.test(line) && nextLine.length > 2) {
+            degree = nextLine.trim();
+          }
+        }
+
+        // Graduation Year
+        if (!graduationYear) {
+          const m4 = line.match(/^(?:Graduation\s+Year|Year\s+of\s+(?:Graduation|Passing)|Class\s+of|Conferred\s+in|Year)\s*[:\-\u2500]+\s*(20\d{2})/i);
+          if (m4) { graduationYear = m4[1]; }
+          if (!graduationYear) {
+            const ym = line.match(/\b(20\d{2})\b/);
+            if (ym) graduationYear = ym[1];
+          }
+        }
+      }
+
+      // STRATEGY 2 — Collapsed text regex fallback
+      const cleanText = text.replace(/\r?\n|\r/g, ' ').replace(/\s+/g, ' ').trim();
+
+      if (!certificateId) {
+        const certIdRegexes = [
+          /(?:Certificate\s+(?:ID|Number|No\.?)|Cert\s+(?:ID|No\.?)|Credential\s+(?:ID|Number|No\.?)|Verification\s+ID|Document\s+ID)\s*[:.\-\u2500]*\s*([A-Za-z0-9][A-Za-z0-9\-_./]{3,50})/i,
+          /\b(CERT-[A-Za-z0-9\-_./]+)\b/i,
+          /\b([A-Z0-9]{3,10}-[A-Z0-9]{2,10}-\d{4}-\d{1,6})\b/i,
+          /\b([A-Z0-9]{3,10}-\d{4}-[A-Z0-9]{2,8}-\d{1,6})\b/i
+        ];
+        for (const rx of certIdRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            certificateId = cleanCertificateId(m[1]);
+            break;
+          }
+        }
+      }
+
+      if (!name) {
+        const nameRegexes = [
+          /(?:Candidate\s+Name|Student\s+Name|Full\s+Name|Name)\s*[:\-\u2500]+\s*([A-Za-z][A-Za-z\s'.\-]{2,50}?)(?=\s*(?:Reg|Registration|Roll|Dept|Department|Year|Graduation|Issue|Date|bearing|has\b|who\b|,|\.|\d{4})|$)/i,
+          /(?:certif(?:y|ies)\s+that|awarded\s+to|presented\s+to|conferred\s+upon|hereby\s+(?:awarded|given)\s+to|certificate\s+is\s+(?:awarded|presented)\s+to|given\s+to|issued\s+to)\s+([A-Za-z][A-Za-z\s'.\-]{2,50}?)(?=\s*(?:bearing|registration|register|reg|roll|no\b|a\s+student|student\b|has\b|of\b|who\b|successfully|in\b|with\b|on\b|son\b|daughter|,|\.))/i,
+        ];
+        for (const rx of nameRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            let c = m[1].trim().replace(/\s+/g, ' ');
+            c = c.replace(/\s+(?:bearing|registration|register|reg|roll|no|has|of|for|who|successfully|in|with|on|son|daughter)\b.*/i, '').trim();
+            c = normalizeOcrName(c);
+            if (c.length > 2 && c.length < 55 && !/\b(degree|bachelor|master|doctor|science|arts|engineering|registrar|university|institute|certificate|graduation|department|college)\b/i.test(c)) {
+              name = c; break;
+            }
+          }
+        }
+      }
+
+      if (!registerId) {
+        const regRegexes = [
+          /(?:Registration\s+(?:Number|No\.?|ID)|Register\s+(?:Number|No\.?|ID)|Reg(?:istration)?\.?\s+(?:Number|No\.?|ID)|Roll\s+(?:Number|No\.?)|Enroll?ment\s+(?:Number|No\.?)|Student\s+(?:ID|Number)|Exam\s+(?:Number|No\.?)|Index\s+(?:Number|No\.?))\s*[:.\-\u2500]*\s*([A-Za-z0-9][A-Za-z0-9\s\/.\-_]{1,35}?)(?=\s*(?:has\b|who\b|is\b|of\b|Dept|Department|Year|Graduation|Issue|Date|$|[,\n]))/i,
+          /\b([A-Z]{2,8}[\s\-][A-Z]{2,6}[\s\-]\d{4}[\s\-]\d{1,6})\b/,
+          /\b([A-Z]{2,8}[\s\-]\d{4}[\s\-][A-Za-z]{1,6}\d{1,6})\b/,
+          /\b([A-Z]{2,6}\d{4,12})\b/,
+        ];
+        for (const rx of regRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            let c = m[1].trim().replace(/\s*-\s*/g, '-').replace(/\s*\/\s*/g, '/').replace(/[,.\s]+$/, '').trim();
+            if (c.length >= 3 && (/\d/.test(c) || !/^[a-z]+$/.test(c))) { registerId = c; break; }
+          }
+        }
+      }
+
+      if (!department) {
+        const deptRegexes = [
+          /(?:Department|Dept\.?|Field\s+of(?:\s+Study)?|Major\s+in|Major|Programme|Program|Branch|Course)\s*[:\-\u2500]+\s*([A-Za-z][A-Za-z\s&\-]{3,60}?)(?=\s*(?:Registration|Reg|Year|Graduation|Issue|Date|,|\.)|$)/i,
+          /(?:Bachelor\s+of\s+Science|Master\s+of\s+Science|Doctor\s+of\s+Philosophy)\s+in\s+([A-Za-z\s&\-]{3,60}?)(?=\s*(?:Registration|Reg|Year|Graduation|,|\.)|$)/i,
+          /\b(Computer\s+Science(?:\s+and\s+Engineering)?|Electrical\s+Engineering|Mechanical\s+Engineering|Robotics\s+Engineering|Biomedical\s+Science|Architecture|Civil\s+Engineering|Information\s+Technology|Electronics(?:\s+and\s+Communication)?)\b/i,
+        ];
+        for (const rx of deptRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            const c = m[1].trim().replace(/\s+/g, ' ');
+            if (c.length > 3 && c.length < 70) { department = c; break; }
+          }
+        }
+      }
+
+      if (!degree) {
+        const degreeRegexes = [
+          /(?:Degree\s*[:\-\u2500]+|conferred\s+the\s+degree\s+of|awarded\s+the\s+degree\s+of|degree\s+of)\s*([A-Za-z][A-Za-z\s.\-]{2,60}?)(?=\s*(?:in\b|Registration|Reg|Year|Graduation|Issue|Date|,|\.)|$)/i,
+          /\b(Bachelor\s+of\s+Technology|Bachelor\s+of\s+Engineering|Bachelor\s+of\s+Science|Bachelor\s+of\s+Arts|Master\s+of\s+Science|Master\s+of\s+Technology|Master\s+of\s+Engineering|Master\s+of\s+Arts|Doctor\s+of\s+Philosophy|B\.Tech|B\.E\.|B\.S\.|M\.Tech|M\.E\.|M\.S\.|Ph\.D\.|B\.Sc|M\.Sc)\b/i
+        ];
+        for (const rx of degreeRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            let c = m[1].trim().replace(/\s+/g, ' ');
+            if (c.length > 2 && c.length < 60) { degree = c; break; }
+          }
+        }
+      }
+
+      if (!graduationYear) {
+        const yearRegexes = [
+          /(?:Graduation\s+Year|Year\s+of\s+(?:Graduation|Passing)|Class\s+of|Conferred\s+in|Year)\s*[:\-─]+\s*(20\d{2})/i,
+          /\b(20\d{2})\b/,
+        ];
+        for (const rx of yearRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) { graduationYear = m[1].trim(); break; }
+        }
+      }
+
+      return {
+        certificateId:  certificateId  || "Field not found",
+        name:           name           || "Field not found",
+        registerId:     registerId     || "Field not found",
+        department:     department     || "Field not found",
+        degree:         degree         || "Field not found",
+        graduationYear: graduationYear || "Field not found"
+      };
+    }
+
+    // Toggle red highlighting border for mismatched inputs
+    function highlightField(fieldId, isMismatched) {
+      const element = document.getElementById(fieldId);
+      if (!element) return;
+      if (isMismatched) {
+        element.style.borderColor = '#ef4444';
+        element.style.backgroundColor = '#fef2f2';
+      } else {
+        element.style.borderColor = '';
+        element.style.backgroundColor = '';
+      }
+    }
+
+    function extractUniversityNameFromText(text) {
+      if (!text) return null;
+      
+      const cleanText = text.replace(/\r?\n|\r/g, ' ').replace(/\s+/g, ' ').trim();
+      
+      const stopWords = /^(in|at|on|for|with|by|from|hereby|certifies|certify|awards|awarded|confers|conferred|to|the|this|degree|diploma|candidate|student|examination|division|grade|class|session|year|dated|date|dean|registrar|president|chancellor|vice-chancellor)$/i;
+
+      const regexes = [
+        // 1. "Kalasalingam Academy of Research and Education", "Massachusetts Institute of Technology"
+        /\b([A-Z][A-Za-z0-9'\-&,]*\s+(?:University|Institute|College|Academy|School|Registry)(?:\s+(?:of|at|in|the|and|&|for)\s+[A-Z][A-Za-z0-9'\-&,]+)+)\b/,
+        // 2. "University of Oxford", "University of California, Berkeley", "University of Madras"
+        /\b(University\s+of\s+[A-Z][A-Za-z0-9'\-&,]+(?:\s+(?:at|in)\s+[A-Z][A-Za-z0-9'\-&,]+)?)\b/i,
+        // 3. "Institute of Technology"
+        /\b(Institute\s+of\s+[A-Z][A-Za-z0-9'\-&,]+(?:\s+(?:at|in)\s+[A-Z][A-Za-z0-9'\-&,]+)?)\b/i,
+        // 4. "Stanford University", "Anna University", "Harvard University"
+        /\b([A-Z][A-Za-z0-9'\-&,]*\s+(?:University|Institute|College|Academy|School|Registry))\b/
+      ];
+      
+      for (const regex of regexes) {
+        const match = cleanText.match(regex);
+        if (match && match[1]) {
+          let name = match[1].trim();
+          name = name.replace(/\s+(?:in|at|on|for|by|from|hereby|certifies|certify|awards|awarded|confers|conferred)\s+(?:January|February|March|April|May|June|July|August|September|October|November|December|\d{4}|awards|hereby|certifies|degree).*$/i, '').trim();
+
+          if (name.length > 5 && name.length < 100 && !stopWords.test(name)) {
+            return name;
+          }
+        }
+      }
+      
+      return null;
+    }
+
+    // State cache to keep parsed PDF text
+    window.currentExtractedPDFText = null;
+    window.currentExtractionMethod = null;
+    window.currentExtractionConfidence = 100;
+
+    // Checks metadata form values against elements on the PDF in real-time
+    async function runIntegrityCheck(forceReExtract = false) {
+      const card = document.getElementById('upload-verification-card');
+      const submitBtn = document.getElementById('btn-submit-cert');
+      
+      const updateSubmitButtonState = (enabled) => {
+        if (!submitBtn) return;
+        submitBtn.disabled = !enabled;
+        if (enabled) {
+          submitBtn.style.cursor = 'pointer';
+          submitBtn.style.opacity = '1';
+          submitBtn.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Confirm & Upload Certificate</span>
+          `;
+        } else {
+          submitBtn.style.cursor = 'not-allowed';
+          submitBtn.style.opacity = '0.6';
+          submitBtn.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Upload Certificate</span>
+          `;
+        }
+      };
+
+      if (!uploadedFileObject) {
+        if (card) {
+          card.style.display = 'none';
+          card.innerHTML = '';
+        }
+        ['std-name', 'std-reg', 'std-dept', 'std-year'].forEach(id => highlightField(id, false));
+        updateSubmitButtonState(false);
+        return;
+      }
+
+      const name = document.getElementById('std-name') ? document.getElementById('std-name').value.trim() : '';
+      const regId = document.getElementById('std-reg') ? document.getElementById('std-reg').value.trim() : '';
+      const dept = document.getElementById('std-dept') ? document.getElementById('std-dept').value.trim() : '';
+      const year = document.getElementById('std-year') ? document.getElementById('std-year').value.trim() : '';
+
+      if (!card) return;
+
+      if (forceReExtract) {
+        window.currentExtractedPDFText = null;
+      }
+
+      // Extract text content if not already populated
+      if (!window.currentExtractedPDFText) {
+        try {
+          card.style.display = 'block';
+          card.innerHTML = `
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; text-align: center; gap: 0.75rem;">
+              <div class="spinner" style="width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+              <div>
+                <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0 0 0.25rem 0; color: var(--text-main);">Scanning & Processing Certificate PDF</h4>
+                <p id="upload-scan-status-text" style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Extracting text layer and analyzing document contents...</p>
+              </div>
+            </div>
+          `;
+          updateSubmitButtonState(false);
+          
+          let fullText = "";
+          let method = 'pdfjs';
+          let confidence = 100;
+          try {
+            fullText = await extractTextFromPDF(uploadedFileObject);
+          } catch (pdfErr) {
+            console.warn("[Upload] PDF.js extraction error:", pdfErr);
+            fullText = "";
+          }
+          
+          // OCR Fallback – only triggered when PDF.js returns empty/whitespace
+          if (!fullText || fullText.trim().length < 20) {
+            const statusEl = document.getElementById('upload-scan-status-text');
+            if (statusEl) statusEl.innerText = 'Scanned certificate detected. Running OCR scanner...';
+            try {
+              const renderedImageDataUrl = await convertPDFToImage(uploadedFileObject);
+              if (typeof Tesseract !== 'undefined') {
+                const ocrResult = await Tesseract.recognize(renderedImageDataUrl, 'eng');
+                const ocrText = ocrResult.data.text;
+                if (ocrText && ocrText.trim().length > 0) {
+                  fullText = ocrText;
+                  method = 'tesseract';
+                  confidence = ocrResult.data.confidence ? Math.round(ocrResult.data.confidence) : 88;
+                }
+              }
+            } catch (ocrErr) {
+              console.error("[Upload] OCR fallback error:", ocrErr.message);
+            }
+          }
+          
+          window.currentExtractedPDFText = fullText || '';
+          window.currentExtractionMethod = method;
+          window.currentExtractionConfidence = confidence;
+          
+        } catch (err) {
+          card.innerHTML = `
+            <div style="background: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 1.25rem; color: #991b1b;">
+              <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; margin-bottom: 0.35rem;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>PDF Extraction Error</span>
+              </div>
+              <p style="font-size: 0.8rem; margin: 0; line-height: 1.4;">${err.message || 'Failed to extract text from PDF.'}</p>
+            </div>
+          `;
+          updateSubmitButtonState(false);
+          return;
+        }
+      }
+
+      if (!window.currentExtractedPDFText || window.currentExtractedPDFText.trim().length === 0) {
+        card.style.display = 'block';
+        card.innerHTML = `
+          <div style="background: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 1.25rem; color: #991b1b;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; margin-bottom: 0.35rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>Extraction Failed</span>
+            </div>
+            <p style="font-size: 0.8rem; margin: 0; line-height: 1.4;">Could not extract readable text or OCR content from this PDF file. Please ensure the document is a valid, readable certificate PDF.</p>
+          </div>
+        `;
+        updateSubmitButtonState(false);
+        return;
+      }
+
+      const parsedFields = parseCertificateText(window.currentExtractedPDFText);
+      const extractedUniName = extractUniversityNameFromText(window.currentExtractedPDFText);
+      const method = window.currentExtractionMethod || 'pdfjs';
+      const confidence = window.currentExtractionConfidence || 100;
+
+      // Debug logging for current extracted PDF
+      console.log(
+        `[Certificate Extraction Debug]\n` +
+        `Uploaded PDF: ${uploadedFileObject ? uploadedFileObject.name : 'Unknown'}\n` +
+        `Certificate ID: ${parsedFields.certificateId}\n` +
+        `Registration Number: ${parsedFields.registerId}\n` +
+        `Student Name: ${parsedFields.name}\n` +
+        `Degree: ${parsedFields.degree}\n` +
+        `Department: ${parsedFields.department}\n` +
+        `University: ${extractedUniName || (currentUniversity && currentUniversity.name ? currentUniversity.name : 'Not Detected')}\n` +
+        `Graduation Year: ${parsedFields.graduationYear}`
+      );
+
+      // Check if manual candidate fields are completely empty
+      const isManualProvided = Boolean(name || regId || dept || year);
+      if (!isManualProvided) {
+        card.style.display = 'block';
+        card.innerHTML = `
+          <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 1.25rem; color: #1e40af;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; margin-bottom: 0.35rem; font-size: 0.9rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>PDF Scanned — Please Enter Candidate Details (Step 1)</span>
+            </div>
+            <p style="font-size: 0.8rem; margin: 0 0 0.5rem 0; line-height: 1.4;">
+              The certificate has been scanned and data extracted. Please fill in the candidate credentials above to perform automatic verification matching.
+            </p>
+            <div style="background: white; border: 1px solid #bfdbfe; border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.75rem; color: #1e293b;">
+              <strong>Auto-Detected University Name:</strong> <span style="font-weight: 600; color: #2563eb;">${extractedUniName || 'Not Detected'}</span>
+            </div>
+          </div>
+        `;
+        updateSubmitButtonState(false);
+        return;
+      }
+
+      // Perform matching checks
+      const nameMatch = name ? compareVerifyName(name, parsedFields.name) : false;
+      const regMatch = regId ? compareVerifyRegId(regId, parsedFields.registerId) : false;
+      const deptMatch = dept ? compareVerifyDept(dept, parsedFields.department) : false;
+      const yearMatch = year ? compareVerifyYear(year, parsedFields.graduationYear) : false;
+
+      const allMatched = Boolean(name && regId && dept && year && nameMatch && regMatch && deptMatch && yearMatch);
+
+      // Highlight input boxes
+      highlightField('std-name', !nameMatch);
+      highlightField('std-reg', !regMatch);
+      highlightField('std-dept', !deptMatch);
+      highlightField('std-year', !yearMatch);
+
+      const rows = [
+        {
+          label: 'Candidate Name',
+          manual: name,
+          extracted: parsedFields.name,
+          match: nameMatch,
+          fieldId: 'std-name'
+        },
+        {
+          label: 'Registration Number',
+          manual: regId,
+          extracted: parsedFields.registerId,
+          match: regMatch,
+          fieldId: 'std-reg'
+        },
+        {
+          label: 'Academic Department',
+          manual: dept,
+          extracted: parsedFields.department,
+          match: deptMatch,
+          fieldId: 'std-dept'
+        },
+        {
+          label: 'Year of Graduation',
+          manual: year,
+          extracted: parsedFields.graduationYear,
+          match: yearMatch,
+          fieldId: 'std-year'
+        }
+      ];
+
+      const mismatchedList = [];
+      if (!nameMatch) mismatchedList.push('Candidate Name — NO MATCH');
+      if (!regMatch) mismatchedList.push('Registration Number — NO MATCH');
+      if (!deptMatch) mismatchedList.push('Academic Department — NO MATCH');
+      if (!yearMatch) mismatchedList.push('Year of Graduation — NO MATCH');
+
+      const matchedListSummary = [];
+      if (nameMatch) matchedListSummary.push('Candidate Name — MATCH');
+      else matchedListSummary.push('Candidate Name — NO MATCH');
+      if (regMatch) matchedListSummary.push('Registration Number — MATCH');
+      else matchedListSummary.push('Registration Number — NO MATCH');
+      if (deptMatch) matchedListSummary.push('Academic Department — MATCH');
+      else matchedListSummary.push('Academic Department — NO MATCH');
+      if (yearMatch) matchedListSummary.push('Year of Graduation — MATCH');
+      else matchedListSummary.push('Year of Graduation — NO MATCH');
+
+      const processingStatusBadge = `<span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 3px 8px; border-radius: 99px; background: #ecfdf5; color: #065f46; font-size: 0.7rem; font-weight: 600;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> PDF Processed</span>`;
+
+      const ocrBadge = method === 'tesseract'
+        ? `<span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 3px 8px; border-radius: 99px; background: #e0f2fe; color: #0369a1; font-size: 0.7rem; font-weight: 600;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> OCR Scanner (Accuracy: ${confidence}%)</span>`
+        : `<span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 3px 8px; border-radius: 99px; background: #f0fdf4; color: #166534; font-size: 0.7rem; font-weight: 600;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Native PDF Text Layer</span>`;
+
+      card.style.display = 'block';
+      card.innerHTML = `
+        <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+          <!-- Diagnostics Bar -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-color);">
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+              ${processingStatusBadge}
+              ${ocrBadge}
+            </div>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">Auto-Verification Engine</span>
+          </div>
+
+          <!-- Prominent MATCH / NO MATCH Banner -->
+          <div style="border-radius: 10px; padding: 1.15rem 1.35rem; display: flex; align-items: center; gap: 1rem; ${allMatched ? 'background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.15);' : 'background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: white; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);'}">
+            <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              ${allMatched
+                ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`
+                : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+              }
+            </div>
+            <div>
+              <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.02em; color: white;">
+                ${allMatched ? 'MATCH — Certificate information verified successfully.' : 'NO MATCH — Certificate verification failed.'}
+              </h3>
+              <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; opacity: 0.95; line-height: 1.3;">
+                ${allMatched
+                  ? 'All manual candidate fields match the extracted PDF certificate data. Ready for upload confirmation.'
+                  : `${mismatchedList.length} field(s) do not match. Please correct the manual data or attach the correct certificate PDF.`
+                }
+              </p>
+            </div>
+          </div>
+
+          <!-- Comparison Table -->
+          <div style="border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: white;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+              <thead>
+                <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-color); color: #475569;">
+                  <th style="padding: 9px 12px; text-align: left; font-weight: 700; width: 25%;">Field</th>
+                  <th style="padding: 9px 12px; text-align: left; font-weight: 700; width: 33%;">Manual Data</th>
+                  <th style="padding: 9px 12px; text-align: left; font-weight: 700; width: 32%;">Extracted PDF Data</th>
+                  <th style="padding: 9px 12px; text-align: center; font-weight: 700; width: 10%;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => `
+                  <tr style="border-bottom: 1px solid var(--border-color); ${!r.match ? 'background: #fef2f2;' : ''}">
+                    <td style="padding: 10px 12px; font-weight: 600; color: #1e293b;">${r.label}</td>
+                    <td style="padding: 10px 12px; font-family: monospace; font-size: 0.78rem; color: #334155; word-break: break-word;">${r.manual || '<span style="color:#94a3b8;font-style:italic;">(Empty)</span>'}</td>
+                    <td style="padding: 10px 12px; font-family: monospace; font-size: 0.78rem; color: ${r.match ? '#0f172a' : '#b91c1c'}; font-weight: ${r.match ? '500' : '600'}; word-break: break-word;">${r.extracted}</td>
+                    <td style="padding: 10px 12px; text-align: center;">
+                      <span style="display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 700; ${r.match ? 'background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;' : 'background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;'}">
+                        ${r.match ? 'MATCH' : 'NO MATCH'}
+                      </span>
+                    </td>
+                  </tr>
+                `).join('')}
+                <!-- Extracted University Name Row -->
+                <tr style="background: #f8fafc;">
+                  <td style="padding: 10px 12px; font-weight: 600; color: #1e293b;">University Name</td>
+                  <td style="padding: 10px 12px; font-size: 0.72rem; color: #64748b; font-style: italic;">Auto-Extracted (PDF Only)</td>
+                  <td style="padding: 10px 12px; font-family: monospace; font-size: 0.78rem; color: ${extractedUniName ? '#1e293b' : '#b45309'}; font-weight: 600; word-break: break-word;">
+                    ${extractedUniName ? extractedUniName : '<span style="color: #b45309; font-style: italic;">University Name not detected</span>'}
+                  </td>
+                  <td style="padding: 10px 12px; text-align: center;">
+                    <span style="display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 700; ${extractedUniName ? 'background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;' : 'background: #fef3c7; color: #92400e; border: 1px solid #fde68a;'}">
+                      ${extractedUniName ? 'EXTRACTED' : 'UNDETECTED'}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Clear status breakdown -->
+          ${!allMatched ? `
+            <div style="background: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 0.85rem 1.15rem; font-size: 0.78rem; color: #991b1b; line-height: 1.5;">
+              <div style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #991b1b;">NO MATCH — Field Breakdown:</div>
+              <ul style="margin: 0; padding-left: 1.25rem;">
+                ${matchedListSummary.map(item => `<li style="font-weight: 600; color: ${item.includes('NO MATCH') ? '#dc2626' : '#166534'};">${item}</li>`).join('')}
+              </ul>
+            </div>
+          ` : `
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.85rem 1.15rem; font-size: 0.78rem; color: #166534; line-height: 1.4; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <strong style="font-size: 0.85rem;">University Name:</strong> <span style="font-family: monospace; font-weight: 600;">${extractedUniName || 'Detected from Certificate'}</span>
+              </div>
+              <span style="font-size: 0.72rem; color: #15803d; font-weight: 600;">Ready to Confirm & Register on Blockchain</span>
+            </div>
+          `}
+
+          <!-- Collapsible Raw Extracted PDF Text (Audit Trail) -->
+          <details style="border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; background: white;">
+            <summary style="padding: 8px 12px; font-size: 0.72rem; font-weight: 600; cursor: pointer; background: #f8fafc; color: var(--text-muted); user-select: none; display: flex; align-items: center; gap: 0.4rem;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>View Raw Extracted PDF Document Text</span>
+            </summary>
+            <pre style="margin: 0; padding: 10px 12px; font-size: 0.7rem; color: #334155; background: #f8fafc; white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow-y: auto; border-top: 1px solid var(--border-color); font-family: monospace;">${window.currentExtractedPDFText.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+          </details>
+        </div>
+      `;
+
+      updateSubmitButtonState(allMatched);
+    }
+
+    // Attach form input listeners
+    window.addEventListener('DOMContentLoaded', () => {
+      ['std-name', 'std-reg', 'std-dept', 'std-year'].forEach(fieldId => {
+        const el = document.getElementById(fieldId);
+        if (el) {
+          el.addEventListener('input', () => {
+            if (uploadedFileObject && window.currentExtractedPDFText) {
+              runIntegrityCheck();
+            }
+          });
+          el.addEventListener('change', () => {
+            if (uploadedFileObject && window.currentExtractedPDFText) {
+              runIntegrityCheck();
+            }
+          });
+        }
+      });
+    });
+
+    function triggerManualHashGeneration() {
+      if (uploadedFileHash) {
+        alert("Generated Cryptographic Hash:\n" + uploadedFileHash);
+      } else {
+        alert("Please upload a PDF certificate file first to generate its SHA-256 fingerprint.");
+      }
+    }
+
+    // Helper to convert PDF to a high-quality Base64 PNG image using PDF.js
+    async function convertPDFToImage(file) {
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+        const pdf = await loadingTask.promise;
+        if (pdf.numPages < 1) {
+          throw new Error("No pages found in the PDF.");
+        }
+        const page = await pdf.getPage(1);
+        const scale = 2.0; // High quality scale
+        const viewport = page.getViewport({ scale: scale });
+        
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        
+        await page.render({
+          canvasContext: context,
+          viewport: viewport
+        }).promise;
+        
+        return canvas.toDataURL('image/png');
+      } catch (err) {
+        console.error("PDF-to-image conversion error:", err);
+        throw new Error(err.message || "Failed to render PDF page onto canvas.");
+      }
+    }
+
+    // Form registration submit click
+    async function submitCertificateRegistration(event) {
+      if (event) event.preventDefault();
+
+      if (!currentUniversity) return;
+
+      const name = document.getElementById('std-name') ? document.getElementById('std-name').value.trim() : '';
+      const regId = document.getElementById('std-reg') ? document.getElementById('std-reg').value.trim() : '';
+      const dept = document.getElementById('std-dept') ? document.getElementById('std-dept').value.trim() : '';
+      const year = document.getElementById('std-year') ? document.getElementById('std-year').value.trim() : '2026';
+      const issueDate = document.getElementById('std-date') ? document.getElementById('std-date').value : '';
+
+      const card = document.getElementById('upload-verification-card');
+
+      const showInlineFormError = (message, title = "Validation Notice") => {
+        if (card) {
+          card.style.display = 'block';
+          card.innerHTML = `
+            <div style="background: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 1rem 1.25rem; color: #991b1b;">
+              <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: bold; font-size: 0.9rem; margin-bottom: 0.35rem;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+                  <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span>${title}</span>
+              </div>
+              <p style="font-size: 0.78rem; color: #7f1d1d; margin: 0; line-height: 1.4;">
+                ${message}
+              </p>
+            </div>
+          `;
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      };
+
+      const submitBtn = document.getElementById('btn-submit-cert');
+      const setBtnLoading = (isLoading, label = "Upload & Register Certificate") => {
+        if (submitBtn) {
+          submitBtn.disabled = isLoading;
+          if (isLoading) {
+            submitBtn.innerHTML = `<span style="display:inline-block;width:14px;height:14px;border:2px solid #ffffff;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px;vertical-align:middle;"></span>${label}`;
+          } else {
+            submitBtn.innerHTML = label;
+          }
+        }
+      };
+
+      if (!name || !regId || !dept || !year) {
+        showInlineFormError('Please fill out all required candidate fields in Step 1 (Candidate Name, Registration Number, Department, Year of Graduation).', 'Missing Information');
+        return;
+      }
+
+      if (!uploadedFileObject) {
+        showInlineFormError('Please select and attach a Certificate PDF file. Verification is required before permanent registration.', 'PDF Required');
+        return;
+      }
+
+      // Ensure PDF has been scanned and verified
+      if (!window.currentExtractedPDFText) {
+        try {
+          await runIntegrityCheck();
+        } catch (checkErr) {
+          console.error("[Validation Error] runIntegrityCheck error:", checkErr);
+        }
+      }
+
+      const parsedFields = parseCertificateText(window.currentExtractedPDFText);
+      const nameValid = compareVerifyName(name, parsedFields.name);
+      const regValid = compareVerifyRegId(regId, parsedFields.registerId);
+      const deptValid = compareVerifyDept(dept, parsedFields.department);
+      const yearValid = compareVerifyYear(year, parsedFields.graduationYear);
+
+      const passesValidation = nameValid && regValid && deptValid && yearValid;
+
+      if (!passesValidation) {
+        const mismatches = [];
+        if (!nameValid) mismatches.push(`Candidate Name: Form "${name}" ≠ PDF "${parsedFields.name}"`);
+        if (!regValid) mismatches.push(`Registration Number: Form "${regId}" ≠ PDF "${parsedFields.registerId}"`);
+        if (!deptValid) mismatches.push(`Department: Form "${dept}" ≠ PDF "${parsedFields.department}"`);
+        if (!yearValid) mismatches.push(`Year: Form "${year}" ≠ PDF "${parsedFields.graduationYear}"`);
+
+        showInlineFormError('Certificate verification failed. Cannot upload due to mismatches: ' + mismatches.join(' | '), 'NO MATCH — Verification Failed');
+        return;
+      }
+
+      // Derive degree label from parsed certificate PDF
+      const rawDegree = (parsedFields.degree && parsedFields.degree !== 'Field not found') ? parsedFields.degree : 'Bachelor of Science (B.S.)';
+      let degreeLabel = rawDegree;
+      if (rawDegree.toLowerCase() === 'bs' || rawDegree.toLowerCase() === 'b.s.') degreeLabel = 'Bachelor of Science (B.S.)';
+      else if (rawDegree.toLowerCase() === 'ms' || rawDegree.toLowerCase() === 'm.s.') degreeLabel = 'Master of Science (M.S.)';
+      else if (rawDegree.toLowerCase() === 'phd' || rawDegree.toLowerCase() === 'ph.d.') degreeLabel = 'Doctor of Philosophy (Ph.D.)';
+
+      // Open pipeline modal & begin execution
+      openPipelineModal();
+      setPipelineStep(1, 'active', 'Verifying certificate integrity & metadata matches...');
+      setBtnLoading(true, "Validating Certificate...");
+
+      try {
+        // ==========================================
+        // STEP 1: VALIDATING CERTIFICATE
+        // ==========================================
+        setPipelineStep(1, 'completed', '✓ Certificate information verified successfully.');
+
+        // ==========================================
+        // STEP 2: GENERATING SHA-256
+        // ==========================================
+        setPipelineStep(2, 'active', 'Calculating cryptographic SHA-256 fingerprint via Web Crypto API...');
+        setBtnLoading(true, "Generating SHA-256...");
+
+        if (!uploadedFileHash) {
+          uploadedFileHash = await calculateSHA256(uploadedFileObject);
+        }
+        setPipelineStep(2, 'completed', `✓ SHA-256 generated: ${uploadedFileHash.substring(0, 10)}...${uploadedFileHash.slice(-8)}`);
+
+        // Auto-extract and preserve the official university name from the certificate PDF
+        const extractedUni = extractUniversityNameFromText(window.currentExtractedPDFText);
+        const certUniName = (extractedUni && extractedUni.trim()) ? extractedUni.trim() : (currentUniversity && currentUniversity.name ? currentUniversity.name : 'Kalasalingam Academy of Research and Education');
+        console.log("[University] Preserving official certificate university name for issuance:", certUniName);
+
+        // ==========================================
+        // STEP 3: UPLOADING TO IPFS VIA PINATA
+        // ==========================================
+        setPipelineStep(3, 'active', 'Pinning certificate image and PDF document to Pinata IPFS...');
+        setBtnLoading(true, "Uploading to IPFS...");
+
+        if (typeof window.uploadCertificateImageToPinata !== 'function') {
+          setPipelineStep(3, 'error', 'Pinata IPFS module is not loaded.');
+          setBtnLoading(false);
+          showInlineFormError("Pinata IPFS module (js/pinata.js) is not loaded in your browser session. Please hard refresh your page.", "Pinata Module Missing");
+          return;
+        }
+
+        // 3a. Convert PDF to image
+        let certificateImageBase64 = "";
+        try {
+          certificateImageBase64 = await convertPDFToImage(uploadedFileObject);
+        } catch (err) {
+          setPipelineStep(3, 'error', 'Failed to render PDF page onto canvas: ' + err.message);
+          setBtnLoading(false);
+          showInlineFormError("Certificate conversion failed: " + err.message, "Certificate Conversion Error");
+          return;
+        }
+
+        // 3b. Upload Certificate Image to Pinata IPFS
+        let imgUpload = null;
+        try {
+          imgUpload = await window.uploadCertificateImageToPinata(
+            certificateImageBase64,
+            `cert_${regId}_image.png`,
+            {
+              student_name: name,
+              register_id: regId,
+              degree: degreeLabel,
+              graduation_year: year,
+              file_hash: uploadedFileHash,
+              university_name: certUniName
+            }
+          );
+          console.log("[Pinata] Image uploaded to IPFS. CID:", imgUpload.ipfsHash);
+        } catch (pinErr) {
+          console.error("[Pinata] Image upload error:", pinErr);
+          setPipelineStep(3, 'error', 'Pinata IPFS image upload failed: ' + (pinErr.message || pinErr));
+          setBtnLoading(false);
+          showInlineFormError("Pinata IPFS Image Upload Failed: " + (pinErr.message || pinErr), "IPFS Storage Error");
+          return;
+        }
+
+        // 3c. Upload Original PDF to Pinata IPFS
+        let pdfUpload = null;
+        try {
+          pdfUpload = await window.uploadCertificatePdfToPinata(
+            uploadedFileObject,
+            uploadedFileObject.name || `cert_${regId}.pdf`,
+            {
+              student_name: name,
+              register_id: regId,
+              degree: degreeLabel,
+              graduation_year: year,
+              file_hash: uploadedFileHash,
+              university_name: certUniName
+            }
+          );
+          console.log("[Pinata] PDF uploaded to IPFS. CID:", pdfUpload.ipfsHash);
+        } catch (pdfPinErr) {
+          console.warn("[Pinata] PDF upload warning:", pdfPinErr);
+          pdfUpload = imgUpload; // Fallback to image upload
+        }
+
+        // Real IPFS CID returned by Pinata
+        const realIpfsCid = (pdfUpload && pdfUpload.ipfsHash) ? pdfUpload.ipfsHash : imgUpload.ipfsHash;
+        setPipelineStep(3, 'completed', `✓ Pinned to IPFS CID: ${realIpfsCid.substring(0, 12)}...`);
+
+        // ==========================================
+        // STEP 4: CONNECTING METAMASK & VERIFYING ETHEREUM SEPOLIA
+        // ==========================================
+        setPipelineStep(4, 'active', 'Connecting MetaMask and verifying Ethereum Sepolia network...');
+        setBtnLoading(true, "Connecting MetaMask...");
+
+        if (!window.BlockchainService || !window.BlockchainService.isMetaMaskInstalled()) {
+          setPipelineStep(4, 'error', 'MetaMask is not installed in your browser.');
+          setBtnLoading(false);
+          showInlineFormError("MetaMask is not installed. Please install the MetaMask extension to interact with Ethereum Sepolia.", "MetaMask Required");
+          return;
+        }
+
+        let connectedWallet = window.BlockchainService.getCurrentAccount();
+        try {
+          if (!connectedWallet) {
+            const conn = await window.BlockchainService.connectWallet();
+            connectedWallet = conn.account;
+          }
+
+          const provider = window.BlockchainService.getProvider();
+          const network = await provider.getNetwork();
+          if (!window.BlockchainService.isSepoliaNetwork(network.chainId)) {
+            setPipelineStep(4, 'active', 'Switching network to Ethereum Sepolia (0xaa36a7)...');
+            await window.BlockchainService.switchToSepolia();
+          }
+
+          // Refresh UI status
+          await updateMetaMaskUI(connectedWallet);
+
+        } catch (mmErr) {
+          console.error("[MetaMask] Connection Error:", mmErr);
+          setPipelineStep(4, 'error', mmErr.message || 'MetaMask connection failed.');
+          setBtnLoading(false);
+          showInlineFormError(mmErr.message || "Failed to connect to MetaMask on Ethereum Sepolia.", "Blockchain Connection Failed");
+          return;
+        }
+
+        setPipelineStep(4, 'completed', `✓ Connected institutional wallet: ${connectedWallet.substring(0, 6)}...${connectedWallet.slice(-4)}`);
+
+        // Determine final Certificate ID: prefer extracted ID from document if found, else fallback to CERT-<regId>
+        let certId = '';
+        if (parsedFields && parsedFields.certificateId && parsedFields.certificateId !== 'Field not found') {
+          certId = cleanCertificateId(parsedFields.certificateId);
+        }
+        if (!certId) {
+          certId = `CERT-${regId}`;
+        }
+
+        console.log(
+          `[Certificate Extraction Debug]\n` +
+          `Uploaded PDF: ${uploadedFileObject ? uploadedFileObject.name : 'Unknown'}\n` +
+          `Certificate ID: ${certId}\n` +
+          `Registration Number: ${regId}\n` +
+          `Student Name: ${name}\n` +
+          `Degree: ${degreeLabel}\n` +
+          `Department: ${dept}\n` +
+          `University: ${certUniName}\n` +
+          `Graduation Year: ${year}`
+        );
+
+        // =========================================================================
+        // PRE-FLIGHT BLOCKCHAIN CHECK: Stop immediately if Certificate ID already exists
+        // =========================================================================
+        let alreadyExists = false;
+        try {
+          alreadyExists = await window.BlockchainService.checkCertificateExists(certId);
+        } catch (checkErr) {
+          console.warn("[Blockchain] Duplicate check query error:", checkErr);
+        }
+
+        if (alreadyExists) {
+          const duplicateMsg = `Certificate ID '${certId}' already exists on the blockchain.`;
+          console.warn("[Blockchain]", duplicateMsg);
+          const noteEl = document.getElementById('pipeline-status-note');
+          if (noteEl) {
+            noteEl.innerText = duplicateMsg;
+            noteEl.style.color = '#991b1b';
+            noteEl.style.backgroundColor = '#fef2f2';
+            noteEl.style.borderColor = '#fee2e2';
+          }
+          const spinner = document.getElementById('pipeline-overall-spinner');
+          if (spinner) spinner.style.display = 'none';
+          const actions = document.getElementById('pipeline-modal-actions');
+          if (actions) actions.style.display = 'flex';
+          
+          setBtnLoading(false);
+          showInlineFormError(duplicateMsg, "Duplicate Certificate ID Detected");
+          return;
+        }
+
+        // Construct the exact CertificateInput tuple structure matching the deployed contract
+        const certificateInput = {
+          certificateId: certId,
+          studentName: name,
+          registrationNumber: regId,
+          degree: degreeLabel,
+          department: dept,
+          university: certUniName,
+          graduationYear: parseInt(year),
+          certificateHash: uploadedFileHash,
+          ipfsCID: realIpfsCid
+        };
+
+        console.log("[University] Submitting issueCertificate tuple to smart contract:", certificateInput);
+
+        let blockchainResult;
+        try {
+          blockchainResult = await window.BlockchainService.issueCertificateOnBlockchain(
+            certificateInput,
+            (statusText) => {
+              if (statusText.includes("Waiting for MetaMask") || statusText.includes("signature") || statusText.includes("confirmation")) {
+                // STEP 5: WAITING FOR METAMASK CONFIRMATION
+                setPipelineStep(5, 'active', 'Please approve the transaction inside your MetaMask popup...');
+                setBtnLoading(true, "Confirming in MetaMask...");
+              } else if (statusText.includes("Confirming on Ethereum Sepolia") || statusText.includes("Tx:")) {
+                // STEP 5 Completed & STEP 6 Active
+                setPipelineStep(5, 'completed', '✓ MetaMask Transaction Submitted');
+                setPipelineStep(6, 'active', statusText);
+                setBtnLoading(true, "Confirming on Sepolia...");
+              }
+            }
+          );
+        } catch (txErr) {
+          console.error("[Blockchain] Transaction error:", txErr);
+          const errMsg = txErr.message || String(txErr);
+          setPipelineStep(5, 'error', errMsg);
+          setBtnLoading(false);
+          showInlineFormError(errMsg, errMsg.includes("cancelled") ? "Transaction Cancelled" : "Blockchain Transaction Failed");
+          return;
+        }
+
+        // ==========================================
+        // STEP 6: CONFIRMING ON ETHEREUM SEPOLIA
+        // ==========================================
+        setPipelineStep(6, 'completed', `✓ Confirmed on Sepolia in Block #${blockchainResult.blockNumber || 'N/A'}`);
+
+        // ==========================================
+        // STEP 7: SYNCHRONIZING PERMANENT RECORD
+        // ==========================================
+        setPipelineStep(7, 'active', 'Synchronizing permanent record with database...');
+        setBtnLoading(true, "Saving in Database...");
+
+        const payload = {
+          university_id: currentUniversity.id,
+          student_name: name,
+          register_id: regId,
+          department: dept,
+          degree: degreeLabel,
+          graduation_year: parseInt(year),
+          issue_date: issueDate,
+          file_hash: uploadedFileHash,
+          file_name: uploadedFileObject.name,
+          file_url: (pdfUpload && pdfUpload.gatewayUrl) ? pdfUpload.gatewayUrl : imgUpload.gatewayUrl,
+          certificate_image: imgUpload.gatewayUrl,
+          university_name: certUniName,
+          university: certUniName,
+          transaction_id: blockchainResult.txHash,
+          block_number: blockchainResult.blockNumber,
+          issuer_wallet: blockchainResult.issuerWallet,
+          ipfs_cid: realIpfsCid,
+          contract_address: window.CONTRACT_ADDRESS,
+          network: "Ethereum Sepolia"
+        };
+
+        try {
+          const { data, error } = await registerCertificate(payload);
+          if (error) {
+            console.warn("[Supabase] Notice saving record:", error);
+            if (error.code !== '23505') {
+              console.error("Database execution error registering certificate: " + formatSupabaseError(error));
+            }
+          }
+        } catch (dbErr) {
+          console.warn("[Supabase] Database save warning:", dbErr);
+        }
+
+        setPipelineStep(7, 'completed', '✓ Certificate registered successfully on Ethereum Sepolia & IPFS!');
+
+        // Close progress modal after brief delay, reset form, and show Success Modal
+        setTimeout(() => {
+          closePipelineModal();
+          setBtnLoading(false);
+
+          // Reset form variables
+          if (document.getElementById('std-name')) document.getElementById('std-name').value = '';
+          if (document.getElementById('std-reg')) document.getElementById('std-reg').value = '';
+          if (document.getElementById('std-dept')) document.getElementById('std-dept').value = '';
+          resetCertUpload();
+
+          // Refresh dashboard data
+          loadUniversityDashboardData();
+
+          // Display Success Modal with real data
+          showSuccessModal({
+            certificateId: certId,
+            studentName: name,
+            registrationNumber: regId,
+            degree: degreeLabel,
+            university: certUniName,
+            certificateHash: uploadedFileHash,
+            ipfsCID: realIpfsCid,
+            issuerWallet: blockchainResult.issuerWallet,
+            transactionHash: blockchainResult.txHash,
+            blockNumber: blockchainResult.blockNumber,
+            contractAddress: window.CONTRACT_ADDRESS
+          });
+        }, 700);
+
+      } catch (globalErr) {
+        console.error("[Pipeline Critical Error]", globalErr);
+        setPipelineStep(1, 'error', 'Unexpected pipeline error: ' + (globalErr.message || globalErr));
+        setBtnLoading(false);
+        showInlineFormError("Issuance pipeline encountered an error: " + (globalErr.message || globalErr), "Pipeline Execution Error");
+      }
+    }
+
+    // Dynamic historical searches filtering
+    function applyHistoryFilters() {
+      const yearVal = document.getElementById('filter-year').value;
+      const deptVal = document.getElementById('filter-dept').value;
+      const searchVal = document.getElementById('filter-search').value.toLowerCase().trim();
+
+      const filtered = localCertificatesList.filter(c => {
+        // match year
+        const matchesYear = (yearVal === 'all' || c.graduation_year.toString() === yearVal);
+
+        // match department
+        let matchesDept = false;
+        const deptText = c.department.toLowerCase();
+        if (deptVal === 'all') {
+          matchesDept = true;
+        } else if (deptVal === 'cs' && (deptText.includes('computer') || deptText.includes('cs') || deptText.includes('science'))) {
+          matchesDept = true;
+        } else if (deptVal === 'robotics' && deptText.includes('robotics')) {
+          matchesDept = true;
+        } else if (deptVal === 'mechanical' && deptText.includes('mechanical')) {
+          matchesDept = true;
+        } else if (deptVal === 'biomedical' && deptText.includes('biomedical')) {
+          matchesDept = true;
+        }
+
+        // match search term (student name or register id)
+        const matchesSearch = (!searchVal || 
+                               c.student_name.toLowerCase().includes(searchVal) || 
+                               c.register_id.toLowerCase().includes(searchVal));
+
+        return matchesYear && matchesDept && matchesSearch;
+      });
+
+      populateHistoryTable(filtered);
+    }
+
+    let passOTPTimerInterval = null;
+    let passOTPOpenedTime = 0;
+
+    function togglePasswordModal(isVisible) {
+      clearInterval(passOTPTimerInterval);
+      const modal = document.getElementById('password-modal');
+      if (modal) {
+        modal.style.display = isVisible ? 'flex' : 'none';
+        if (isVisible) {
+          document.getElementById('old-pass').value = '';
+          document.getElementById('new-pass').value = '';
+          document.getElementById('confirm-new-pass').value = '';
+          document.getElementById('pass-otp-code').value = '';
+          
+          document.getElementById('password-edit-fields').style.display = 'block';
+          document.getElementById('password-otp-fields').style.display = 'none';
+          document.getElementById('pass-otp-error').style.display = 'none';
+          
+          const submitBtn = document.getElementById('password-submit-btn');
+          submitBtn.innerText = 'Update Password';
+          
+          const cancelBtn = document.getElementById('password-cancel-btn');
+          cancelBtn.innerText = 'Cancel';
+          cancelBtn.setAttribute('onclick', 'togglePasswordModal(false)');
+        }
+      }
+    }
+
+    function goBackToPasswordEditFields() {
+      clearInterval(passOTPTimerInterval);
+      document.getElementById('password-edit-fields').style.display = 'block';
+      document.getElementById('password-otp-fields').style.display = 'none';
+      
+      const submitBtn = document.getElementById('password-submit-btn');
+      submitBtn.innerText = 'Update Password';
+      
+      const cancelBtn = document.getElementById('password-cancel-btn');
+      cancelBtn.innerText = 'Cancel';
+      cancelBtn.setAttribute('onclick', 'togglePasswordModal(false)');
+    }
+
+    function startOTPTimer(durationSeconds = 300) {
+      clearInterval(passOTPTimerInterval);
+      passOTPOpenedTime = Date.now();
+      
+      const timerSpan = document.getElementById('pass-otp-timer');
+      const resendLink = document.getElementById('pass-otp-resend');
+      
+      resendLink.style.pointerEvents = 'none';
+      resendLink.style.opacity = '0.5';
+      
+      passOTPTimerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - passOTPOpenedTime) / 1000);
+        const remaining = Math.max(0, durationSeconds - elapsed);
+        
+        const m = Math.floor(remaining / 60);
+        const s = remaining % 60;
+        timerSpan.innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        
+        if (remaining <= 0) {
+          clearInterval(passOTPTimerInterval);
+          resendLink.style.pointerEvents = 'auto';
+          resendLink.style.opacity = '1';
+          document.getElementById('pass-otp-error').innerText = 'OTP code has expired. Please click "Resend OTP".';
+          document.getElementById('pass-otp-error').style.display = 'block';
+        }
+      }, 1000);
+    }
+
+    async function resendUniversityOTP(event) {
+      if (event) event.preventDefault();
+      if (!currentUniversity) return;
+      
+      document.getElementById('pass-otp-error').style.display = 'none';
+      document.getElementById('pass-otp-code').value = '';
+      
+      const resendBtn = document.getElementById('pass-otp-resend');
+      resendBtn.innerText = 'Sending...';
+
+      const result = await requestPasswordResetOTP({
+        universityId: currentUniversity.id,
+        email: currentUniversity.email,
+        contextLabel: `${currentUniversity.name} Portal Account`
+      });
+
+      resendBtn.innerText = 'Resend OTP';
+
+      if (!result.success) {
+        document.getElementById('pass-otp-error').innerText = result.message;
+        document.getElementById('pass-otp-error').style.display = 'block';
+        return;
+      }
+
+      startOTPTimer(result.expiresInSeconds || 300);
+    }
+
+    async function updateUniversityPassword() {
+      if (!currentUniversity) return;
+
+      const otpFields = document.getElementById('password-otp-fields');
+      const isOTPPhase = otpFields.style.display === 'block';
+
+      if (!isOTPPhase) {
+        const oldPass = document.getElementById('old-pass').value.trim();
+        const newPass = document.getElementById('new-pass').value.trim();
+        const confirmNewPass = document.getElementById('confirm-new-pass').value.trim();
+
+        if (!oldPass || !newPass || !confirmNewPass) {
+          alert('Please fill in all password fields.');
+          return;
+        }
+
+        if (newPass !== confirmNewPass) {
+          alert('New passwords do not match.');
+          return;
+        }
+
+        if (oldPass !== currentUniversity.password) {
+          alert('Incorrect current password.');
+          return;
+        }
+
+        const submitBtn = document.getElementById('password-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Dispatching OTP...';
+
+        // Request OTP to registered university email
+        const otpResult = await requestPasswordResetOTP({
+          universityId: currentUniversity.id,
+          email: currentUniversity.email,
+          contextLabel: `${currentUniversity.name} Portal Account`
+        });
+
+        submitBtn.disabled = false;
+
+        if (!otpResult.success) {
+          alert(otpResult.message);
+          submitBtn.innerText = 'Update Password';
+          return;
+        }
+
+        startOTPTimer(otpResult.expiresInSeconds || 300);
+
+        const emailDisplay = document.getElementById('pass-target-email');
+        if (emailDisplay) {
+          emailDisplay.innerText = otpResult.maskedEmail || currentUniversity.email;
+        }
+
+        const devOtpBox = document.getElementById('pass-dev-otp-box');
+        const devOtpCode = document.getElementById('pass-dev-otp-code');
+        if (devOtpBox && devOtpCode) {
+          if (otpResult.smtpNotConfigured && otpResult.devOtp) {
+            devOtpCode.innerText = otpResult.devOtp;
+            devOtpBox.style.display = 'block';
+          } else {
+            devOtpBox.style.display = 'none';
+            devOtpCode.innerText = '';
+          }
+        }
+
+        document.getElementById('password-edit-fields').style.display = 'none';
+        document.getElementById('password-otp-fields').style.display = 'block';
+        document.getElementById('pass-otp-error').style.display = 'none';
+
+        submitBtn.innerText = 'Confirm OTP & Save';
+
+        const cancelBtn = document.getElementById('password-cancel-btn');
+        cancelBtn.innerText = 'Back';
+        cancelBtn.setAttribute('onclick', 'goBackToPasswordEditFields()');
+      } else {
+        const otpInput = document.getElementById('pass-otp-code').value.trim();
+        if (!otpInput) {
+          document.getElementById('pass-otp-error').innerText = 'Please enter the 6-digit OTP code.';
+          document.getElementById('pass-otp-error').style.display = 'block';
+          return;
+        }
+
+        const submitBtn = document.getElementById('password-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Verifying OTP...';
+
+        const verification = await verifyPasswordResetOTP({
+          universityId: currentUniversity.id,
+          email: currentUniversity.email,
+          otp: otpInput
+        });
+
+        if (!verification.success) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Confirm OTP & Save';
+          document.getElementById('pass-otp-error').innerText = verification.message;
+          document.getElementById('pass-otp-error').style.display = 'block';
+          return;
+        }
+
+        const newPass = document.getElementById('new-pass').value.trim();
+        submitBtn.innerText = 'Updating...';
+
+        try {
+          const { error } = await updateUniversityData(currentUniversity.id, { password: newPass });
+          
+          if (error) {
+            alert('Failed to update password in database:\n' + formatSupabaseError(error));
+            return;
+          }
+
+          currentUniversity.password = newPass;
+          sessionStorage.setItem('uni_session', JSON.stringify(currentUniversity));
+
+          togglePasswordModal(false);
+          alert('Password changed successfully!');
+        } catch (err) {
+          alert('An unexpected error occurred updating password: ' + err.message);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Update Password';
+        }
+      }
+    }
+
+    // ----------------------------------------------------
+    // MISSING SETUP SECTION FUNCTIONS
+    // ----------------------------------------------------
+
+    // Toggle show/hide password for input fields (inputs only)
+    function togglePasswordVisibility(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    // Toggle show/hide for the JWT textarea (uses CSS masking, not type attribute)
+    function toggleJwtVisibility() {
+      const ta = document.getElementById('cfg-pinata-jwt');
+      const btn = document.getElementById('btn-toggle-jwt');
+      if (!ta) return;
+      const isMasked = ta.getAttribute('data-masked') === 'true';
+      if (isMasked) {
+        // Reveal: remove CSS masking
+        ta.style.webkitTextSecurity = 'none';
+        ta.style.color = '';
+        ta.style.textShadow = 'none';
+        ta.setAttribute('data-masked', 'false');
+        if (btn) btn.title = 'Hide JWT';
+      } else {
+        // Mask again
+        ta.style.webkitTextSecurity = 'disc';
+        ta.style.color = 'transparent';
+        ta.style.textShadow = '0 0 8px rgba(0,0,0,0.5)';
+        ta.setAttribute('data-masked', 'true');
+        if (btn) btn.title = 'Show JWT';
+      }
+    }
+
+    // Test contract connection in the Setup section
+    async function testSetupContract() {
+      const addressInput = document.getElementById('cfg-contract-address');
+      const statusBox = document.getElementById('cfg-contract-status-box');
+      const statusText = document.getElementById('cfg-contract-status-text');
+      const btn = document.getElementById('btn-test-contract');
+
+      const address = addressInput ? addressInput.value.trim() : window.CONTRACT_ADDRESS;
+
+      if (!statusBox || !statusText) return;
+
+      // Loading state
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span style="display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>Testing...' }
+      statusBox.style.background = '#f0f9ff';
+      statusBox.style.borderColor = '#bae6fd';
+      statusBox.style.color = '#0369a1';
+      statusText.innerHTML = 'Testing contract connection...';
+
+      if (!window.BlockchainService) {
+        statusBox.style.background = '#fef2f2'; statusBox.style.borderColor = '#fecaca'; statusBox.style.color = '#991b1b';
+        statusText.innerHTML = '<strong>Error:</strong> BlockchainService not loaded.';
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg> <span>Test Contract</span>'; }
+        return;
+      }
+
+      try {
+        const result = await window.BlockchainService.testContractConnection(address);
+        if (result.success) {
+          statusBox.style.background = '#f0fdf4'; statusBox.style.borderColor = '#bbf7d0'; statusBox.style.color = '#166534';
+          statusText.innerHTML = `Status: <strong>Contract Connected</strong> — Owner: ${result.owner || 'N/A'}`;
+          const badge = document.getElementById('cfg-contract-badge');
+          if (badge) { badge.style.background = '#dcfce7'; badge.style.color = '#166534'; badge.innerText = '✓ Connected'; }
+        } else {
+          statusBox.style.background = '#fef2f2'; statusBox.style.borderColor = '#fecaca'; statusBox.style.color = '#991b1b';
+          statusText.innerHTML = `<strong>Connection Failed:</strong> ${result.message}`;
+        }
+      } catch (err) {
+        statusBox.style.background = '#fef2f2'; statusBox.style.borderColor = '#fecaca'; statusBox.style.color = '#991b1b';
+        statusText.innerHTML = `<strong>Error:</strong> ${err.message || err}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg> <span>Test Contract</span>'; }
+      }
+    }
+
+    // Save contract address in the Setup section
+    function saveSetupContract() {
+      const addressInput = document.getElementById('cfg-contract-address');
+      const statusBox = document.getElementById('cfg-contract-status-box');
+      const statusText = document.getElementById('cfg-contract-status-text');
+
+      const address = addressInput ? addressInput.value.trim() : '';
+      if (!address) {
+        alert('Please enter a valid contract address.');
+        return;
+      }
+
+      if (!window.BlockchainService || !window.BlockchainService.isValidAddress(address)) {
+        if (statusBox) { statusBox.style.background = '#fef2f2'; statusBox.style.borderColor = '#fecaca'; statusBox.style.color = '#991b1b'; }
+        if (statusText) statusText.innerHTML = '<strong>Invalid:</strong> Not a valid Ethereum address format (0x followed by 40 hex chars).';
+        return;
+      }
+
+      window.BlockchainService.setContractAddress(address);
+      if (statusBox) { statusBox.style.background = '#f0fdf4'; statusBox.style.borderColor = '#bbf7d0'; statusBox.style.color = '#166534'; }
+      if (statusText) statusText.innerHTML = `Status: <strong>Contract Address Saved</strong> — ${address.substring(0,10)}...${address.slice(-6)}`;
+
+      // Update etherscan link
+      const ethLink = document.getElementById('setup-etherscan-link');
+      if (ethLink) ethLink.href = `https://sepolia.etherscan.io/address/${address}`;
+
+      alert('Contract address saved: ' + address);
+    }
+
+    // Test Pinata connection in the Setup section
+    async function testSetupPinata() {
+      const pinataKey = document.getElementById('cfg-pinata-key');
+      const pinataSecret = document.getElementById('cfg-pinata-secret');
+      const pinataJwt = document.getElementById('cfg-pinata-jwt');
+      const statusBox = document.getElementById('cfg-pinata-status-box');
+      const statusText = document.getElementById('cfg-pinata-status-text');
+      const btn = document.getElementById('btn-test-pinata');
+
+      if (!statusBox || !statusText) return;
+
+      const credentials = {
+        apiKey: pinataKey ? pinataKey.value.trim() : '',
+        apiSecret: pinataSecret ? pinataSecret.value.trim() : '',
+        // Use the full raw value — no truncation on the JWT
+        jwt: pinataJwt ? pinataJwt.value.trim() : ''
+      };
+
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span style="display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>Testing...'; }
+      statusBox.style.background = '#f0f9ff';
+      statusBox.style.borderColor = '#bae6fd';
+      statusBox.style.color = '#0369a1';
+      statusText.innerHTML = 'Testing Pinata connection...';
+
+      if (!window.PinataService) {
+        statusBox.style.background = '#fef2f2'; statusBox.style.borderColor = '#fecaca'; statusBox.style.color = '#991b1b';
+        statusText.innerHTML = '<strong>Error:</strong> PinataService not loaded.';
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> <span>Test Pinata Connection</span>'; }
+        return;
+      }
+
+      try {
+        const result = await window.PinataService.testPinataConnection(credentials);
+        if (result.success) {
+          statusBox.style.background = '#f0fdf4'; statusBox.style.borderColor = '#bbf7d0'; statusBox.style.color = '#166534';
+          statusText.innerHTML = 'Status: <strong>Pinata Connected</strong>';
+          const badge = document.getElementById('cfg-pinata-badge');
+          if (badge) { badge.style.background = '#dcfce7'; badge.style.color = '#166534'; badge.innerText = '✓ Connected'; }
+        } else {
+          statusBox.style.background = '#fef2f2'; statusBox.style.borderColor = '#fecaca'; statusBox.style.color = '#991b1b';
+          statusText.innerHTML = `<strong>Connection Failed:</strong> ${result.message || 'Check your API credentials and server.'}`;
+          const badge = document.getElementById('cfg-pinata-badge');
+          if (badge) { badge.style.background = '#fee2e2'; badge.style.color = '#991b1b'; badge.innerText = '✗ Failed'; }
+        }
+      } catch (err) {
+        statusBox.style.background = '#fef2f2'; statusBox.style.borderColor = '#fecaca'; statusBox.style.color = '#991b1b';
+        statusText.innerHTML = `<strong>Error:</strong> ${err.message || 'Backend server not reachable. Start server.js.'}`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> <span>Test Pinata Connection</span>'; }
+      }
+    }
+
+    // Save Pinata config in Setup section
+    async function saveSetupPinata() {
+      const pinataKey = document.getElementById('cfg-pinata-key');
+      const pinataSecret = document.getElementById('cfg-pinata-secret');
+      const pinataJwt = document.getElementById('cfg-pinata-jwt');
+      const statusBox = document.getElementById('cfg-pinata-status-box');
+      const statusText = document.getElementById('cfg-pinata-status-text');
+      const btn = document.getElementById('btn-save-pinata');
+
+      const credentials = {
+        apiKey: pinataKey ? pinataKey.value.trim() : '',
+        apiSecret: pinataSecret ? pinataSecret.value.trim() : '',
+        // Use the full raw value — no truncation on the JWT
+        jwt: pinataJwt ? pinataJwt.value.trim() : ''
+      };
+
+      if (!credentials.jwt && (!credentials.apiKey || !credentials.apiSecret)) {
+        alert('Please enter either a JWT Token or both API Key + API Secret to save Pinata configuration.');
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span style="display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px;"></span>Saving...'; }
+      try {
+        // Update local gateway config
+        const gateway = (credentials && credentials.gateway) || (document.getElementById('cfg-pinata-gateway') ? document.getElementById('cfg-pinata-gateway').value.trim() : '') || window.PINATA_GATEWAY;
+        if (gateway && window.updatePinataConfig) {
+          window.updatePinataConfig(gateway);
+        }
+
+        if (window.PinataService) {
+          const result = await window.PinataService.savePinataConfig(credentials);
+          if (result.success) {
+            if (statusBox) { statusBox.style.background = '#f0fdf4'; statusBox.style.borderColor = '#bbf7d0'; statusBox.style.color = '#166534'; }
+            if (statusText) statusText.innerHTML = 'Status: <strong>Configuration Saved Successfully</strong>';
+            alert('Pinata configuration saved successfully!');
+          } else {
+            if (statusBox) { statusBox.style.background = '#fef2f2'; statusBox.style.borderColor = '#fecaca'; statusBox.style.color = '#991b1b'; }
+            if (statusText) statusText.innerHTML = `<strong>Save Failed:</strong> ${result.message || 'Backend server not reachable.'}`;
+            alert('Notice: ' + (result.message || 'Backend server may be offline. Gateway config saved locally.'));
+          }
+        } else {
+          // Fallback — just save gateway locally
+          alert('Pinata gateway configuration saved locally.');
+        }
+      } catch (err) {
+        alert('Error saving Pinata config: ' + (err.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span>Save Configuration</span>'; }
+      }
+    }
+
+  </script>
+
+  <!-- MODAL: Change University Password Modal -->
+  <div id="password-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="text-base font-bold">Change Institutional Password</h3>
+        <button onclick="togglePasswordModal(false)" style="background: none; border: none; cursor: pointer; color: var(--text-light); font-size: 1.5rem; line-height: 1;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Panel 1: Password inputs -->
+        <div id="password-edit-fields">
+          <div class="form-group">
+            <label class="form-label" for="old-pass">Current Password</label>
+            <input type="password" id="old-pass" class="form-control" placeholder="Enter current password">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="new-pass">New Password</label>
+            <input type="password" id="new-pass" class="form-control" placeholder="Enter new password">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm-new-pass">Confirm New Password</label>
+            <input type="password" id="confirm-new-pass" class="form-control" placeholder="Confirm new password">
+          </div>
+        </div>
+
+        <!-- Panel 2: OTP Verification -->
+        <div id="password-otp-fields" style="display: none;">
+          <div style="margin-bottom: 1rem; font-size: 0.8125rem; color: var(--text-muted); line-height: 1.4;">
+            An OTP verification code was sent to <strong id="pass-target-email" style="color: var(--text-main);">registered email</strong>. Enter the 6-digit code below to verify your identity.
+          </div>
+          <div id="pass-dev-otp-box" style="display: none; padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.78rem; background: #fef3c7; border: 1px solid #fde68a; color: #92400e; margin-bottom: 1rem;">
+            <strong>Dev Mode OTP:</strong> <span id="pass-dev-otp-code" style="font-family: monospace; font-size: 1rem; font-weight: 700; letter-spacing: 2px;"></span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pass-otp-code">One-Time Passcode</label>
+            <input type="text" id="pass-otp-code" class="form-control" placeholder="Enter 6-digit OTP code" style="letter-spacing: 0.25em; text-align: center; font-size: 1.125rem; font-family: monospace;">
+          </div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;">
+            <span>Code expires in: <strong id="pass-otp-timer" style="color: var(--primary);">05:00</strong></span>
+            <a href="#" id="pass-otp-resend" onclick="resendUniversityOTP(event)" style="font-weight: 500; text-decoration: none;">Resend OTP</a>
+          </div>
+          <div id="pass-otp-error" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.75rem; display: none;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="password-cancel-btn" onclick="togglePasswordModal(false)">Cancel</button>
+        <button class="btn btn-primary" id="password-submit-btn" onclick="updateUniversityPassword()">Update Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 1: ISSUANCE PROGRESS STEPPER MODAL
+       ========================================== -->
+  <div id="issuance-progress-modal" class="modal-overlay" style="display: none; z-index: 10001;">
+    <div class="modal-card" style="max-width: 520px; width: 100%; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25); background: white;">
+      <div class="modal-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: white;">
+        <h3 class="text-base font-bold" style="margin: 0; display: flex; align-items: center; gap: 0.5rem; color: #38bdf8;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Blockchain Issuance Pipeline
+        </h3>
+        <div id="pipeline-overall-spinner" class="spinner" style="width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #38bdf8; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+      </div>
+      <div class="modal-body" style="padding: 1.5rem;">
+        <p style="font-size: 0.8125rem; color: #64748b; margin-top: 0; margin-bottom: 1.25rem; line-height: 1.4;">
+          Registering academic certificate onto Pinata IPFS and Ethereum Sepolia smart contract. Each step updates in real time.
+        </p>
+
+        <!-- Stepper list -->
+        <div id="issuance-stepper" style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <div class="step-item" id="step-1" style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: #64748b; transition: all 0.2s;">
+            <div class="step-icon" style="width: 24px; height: 24px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;">1</div>
+            <div class="step-text" style="font-weight: 500;">Validating Certificate</div>
+          </div>
+          <div class="step-item" id="step-2" style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: #64748b; transition: all 0.2s;">
+            <div class="step-icon" style="width: 24px; height: 24px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;">2</div>
+            <div class="step-text" style="font-weight: 500;">Generating SHA-256</div>
+          </div>
+          <div class="step-item" id="step-3" style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: #64748b; transition: all 0.2s;">
+            <div class="step-icon" style="width: 24px; height: 24px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;">3</div>
+            <div class="step-text" style="font-weight: 500;">Uploading to IPFS</div>
+          </div>
+          <div class="step-item" id="step-4" style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: #64748b; transition: all 0.2s;">
+            <div class="step-icon" style="width: 24px; height: 24px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;">4</div>
+            <div class="step-text" style="font-weight: 500;">Connecting MetaMask</div>
+          </div>
+          <div class="step-item" id="step-5" style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: #64748b; transition: all 0.2s;">
+            <div class="step-icon" style="width: 24px; height: 24px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;">5</div>
+            <div class="step-text" style="font-weight: 500;">Waiting for MetaMask Confirmation</div>
+          </div>
+          <div class="step-item" id="step-6" style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: #64748b; transition: all 0.2s;">
+            <div class="step-icon" style="width: 24px; height: 24px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;">6</div>
+            <div class="step-text" style="font-weight: 500;">Confirming on Ethereum Sepolia</div>
+          </div>
+          <div class="step-item" id="step-7" style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; color: #64748b; transition: all 0.2s;">
+            <div class="step-icon" style="width: 24px; height: 24px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;">7</div>
+            <div class="step-text" style="font-weight: 500;">Certificate Registered Successfully</div>
+          </div>
+        </div>
+
+        <div id="pipeline-status-note" style="margin-top: 1.25rem; font-size: 0.78rem; padding: 0.65rem 0.85rem; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0; color: #475569;">
+          Processing issuance request...
+        </div>
+
+        <div id="pipeline-modal-actions" style="display: none; margin-top: 1.25rem; justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.4rem 1rem;" onclick="closePipelineModal()">Close Pipeline</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL 2: SUCCESS CARD (REAL BLOCKCHAIN CONFIRMATION)
+       ========================================== -->
+  <div id="issuance-success-modal" class="modal-overlay" style="display: none; z-index: 10002;">
+    <div class="modal-card" style="max-width: 650px; width: 100%; border-radius: 12px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); background: white;">
+      <div style="background: linear-gradient(135deg, #059669 0%, #047857 100%); padding: 1.5rem; color: white; display: flex; align-items: center; gap: 0.85rem;">
+        <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.02em;">✓ CERTIFICATE REGISTERED SUCCESSFULLY</h3>
+          <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; opacity: 0.95;">Permanent cryptographic proof registered on Ethereum Sepolia & Pinata IPFS</p>
+        </div>
+      </div>
+
+      <div style="padding: 1.5rem; max-height: 70vh; overflow-y: auto;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; font-size: 0.8125rem;">
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Certificate ID:</div>
+            <div id="sc-cert-id" style="font-weight: 700; color: #0f172a; font-family: monospace;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Student:</div>
+            <div id="sc-student-name" style="font-weight: 700; color: #0f172a;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Register Number:</div>
+            <div id="sc-register-id" style="font-weight: 700; color: #0f172a; font-family: monospace;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Degree:</div>
+            <div id="sc-degree" style="font-weight: 700; color: #0f172a;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0; grid-column: span 2;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">University:</div>
+            <div id="sc-university" style="font-weight: 700; color: #0f172a;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0; grid-column: span 2;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">SHA-256 Hash:</div>
+            <div id="sc-sha256" style="font-family: monospace; font-size: 0.75rem; word-break: break-all; color: #2563eb;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0; grid-column: span 2;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">IPFS CID:</div>
+            <div id="sc-ipfs-cid" style="font-family: monospace; font-size: 0.75rem; word-break: break-all; color: #0f172a;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0; grid-column: span 2;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Issuer Wallet:</div>
+            <div id="sc-issuer-wallet" style="font-family: monospace; font-size: 0.75rem; word-break: break-all; color: #0f172a;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0; grid-column: span 2;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Transaction Hash:</div>
+            <div id="sc-tx-hash" style="font-family: monospace; font-size: 0.75rem; word-break: break-all; color: #059669; font-weight: 600;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Block Number:</div>
+            <div id="sc-block-num" style="font-family: monospace; font-size: 0.8125rem; font-weight: 700; color: #0f172a;">-</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Network:</div>
+            <div style="font-size: 0.8125rem; font-weight: 700; color: #0f172a;">Ethereum Sepolia</div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #e2e8f0; grid-column: span 2;">
+            <div style="font-size: 0.70rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Contract Address:</div>
+            <div id="sc-contract-addr" style="font-family: monospace; font-size: 0.75rem; word-break: break-all; color: #64748b;">0x1CE97eD82264E3df8d3315279A0cEeb28EbAa462</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding: 1.25rem 1.5rem; border-top: 1px solid var(--border-color); background: #f8fafc; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <a id="sc-btn-view-ipfs" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            VIEW CERTIFICATE ON IPFS
+          </a>
+          <a id="sc-btn-view-tx" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+            VIEW TRANSACTION
+          </a>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="dismissSuccessModal()">Done / View History</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

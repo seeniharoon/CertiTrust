@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // Synchronous auth check to prevent Flash of Unauthenticated Content (FOUC)
+    if (sessionStorage.getItem('admin_session') !== 'active') {
+      document.documentElement.style.display = 'none';
+      window.location.replace('admin-login.html');
+    }
+  </script>
+  <title>Admin Operations Hub | CertiTrust</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Supabase client configuration scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-db.js"></script>
+</head>
+<body>
+
+  <div class="dashboard-grid">
+    <!-- Sidebar navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>CertiTrust Admin</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li class="sidebar-item active" id="menu-dash">
+          <a href="#" onclick="switchAdminSection('dashboard-section', 'menu-dash')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Dashboard</span>
+          </a>
+        </li>
+        <li class="sidebar-item" id="menu-univ">
+          <a href="#" onclick="switchAdminSection('universities-section', 'menu-univ')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Universities</span>
+          </a>
+        </li>
+
+        <li class="sidebar-item" id="menu-analytics">
+          <a href="#" onclick="switchAdminSection('dashboard-section', 'menu-analytics')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Analytics</span>
+          </a>
+        </li>
+        <li class="sidebar-item" id="menu-reports">
+          <a href="#" onclick="switchAdminSection('dashboard-section', 'menu-reports')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            <span>Reports</span>
+          </a>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="#" onclick="logoutAdminNode()" style="display: flex; align-items: center; gap: 0.5rem; color: #FCA5A5; font-size: 0.875rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout Admin</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Panel -->
+    <main class="main-pane">
+      <!-- Topbar Header -->
+      <header class="dashboard-topbar">
+        <div style="font-weight: 500; color: var(--text-muted); font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span>Admin Portal</span> / <span class="font-semibold text-primary" id="breadcrumb-active">System Monitoring</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+          <!-- Notification Icon -->
+          <div class="notification-bell">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notification-dot"></span>
+          </div>
+          <!-- Profile Badge -->
+          <div class="profile-menu">
+            <div class="profile-avatar">OP</div>
+            <span style="font-size: 0.875rem; font-weight: 600;">Ops System Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Body Content -->
+      <div class="dashboard-content">
+
+        <!-- ==========================================
+             SECTION 1: DASHBOARD VIEW
+             ========================================== -->
+        <div id="dashboard-section">
+          <!-- Breadcrumbs -->
+          <ul class="breadcrumbs">
+            <li><a href="#">Super User Mode</a></li>
+            <li><a href="#">Dashboard</a></li>
+            <li>Metrics</li>
+          </ul>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+              <h1 class="text-2xl font-bold">System Auditing & Administration Control</h1>
+              <p class="text-xs text-muted" style="margin-top: 0.25rem;">Monitor institution status, issue privileges, and examine certificate uploads.</p>
+            </div>
+          </div>
+
+          <!-- 4 KPI Metrics Card Row -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-meta">
+                <span class="kpi-num">14</span>
+                <span class="kpi-label">Registered Universities</span>
+              </div>
+              <div class="kpi-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2.5 3 6 3s6-1 6-3v-5"/></svg>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-meta">
+                <span class="kpi-num">18,520</span>
+                <span class="kpi-label font-medium">Total Registered Certs</span>
+              </div>
+              <div class="kpi-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-meta">
+                <span class="kpi-num">18,512</span>
+                <span class="kpi-label">Verified Original</span>
+              </div>
+              <div class="kpi-icon-box" style="background-color: var(--success-bg); color: var(--success);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-meta">
+                <span class="kpi-num" style="color: var(--success);">Healthy</span>
+                <span class="kpi-label">System Status</span>
+              </div>
+              <div class="kpi-icon-box" style="background-color: var(--success-bg); color: var(--success);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2 Column Analytics & Charts Layout (Custom Vector/CSS Mock Charts) -->
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem; min-height: 310px;">
+            <!-- SVG Line graph for monthly uploads -->
+            <div class="chart-box">
+              <div class="chart-header">
+                <div>
+                  <h3 class="text-sm font-semibold">Certificate Upload Activity</h3>
+                  <p class="text-xs text-muted">Upload rate statistics across all institutions</p>
+                </div>
+                <span class="badge badge-info">MoM Growth (+12.4%)</span>
+              </div>
+              <div class="chart-mock">
+                <!-- Grid Background Lines -->
+                <div class="chart-grid-lines">
+                  <div class="chart-grid-line"></div>
+                  <div class="chart-grid-line"></div>
+                  <div class="chart-grid-line"></div>
+                  <div class="chart-grid-line"></div>
+                </div>
+                
+                <!-- Draw Vector Graph Overlay -->
+                <svg viewBox="0 0 600 200" style="position: absolute; overflow: visible; width: 100%; height: 180px; z-index: 2;">
+                  <!-- Filled Area -->
+                  <path d="M 0 180 L 100 130 L 200 150 L 300 70 L 400 90 L 500 30 L 600 10 L 600 200 L 0 200 Z" fill="rgba(37, 99, 235, 0.06)" />
+                  <!-- Stroke line -->
+                  <path d="M 0 180 L 100 130 L 200 150 L 300 70 L 400 90 L 500 30 L 600 10" fill="none" stroke="#2563EB" stroke-width="3" stroke-linecap="round" />
+                  <!-- Data Nodes -->
+                  <circle cx="100" cy="130" r="5" fill="#FFFFFF" stroke="#2563EB" stroke-width="2" />
+                  <circle cx="300" cy="70" r="5" fill="#FFFFFF" stroke="#2563EB" stroke-width="2" />
+                  <circle cx="500" cy="30" r="5" fill="#FFFFFF" stroke="#2563EB" stroke-width="2" />
+                </svg>
+                <!-- Timeline markers -->
+                <div style="position: absolute; bottom: -20px; left: 0; width: 100%; display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-light); z-index: 10;">
+                  <span>Jan 2026</span>
+                  <span>Feb 2026</span>
+                  <span>Mar 2026</span>
+                  <span>Apr 2026</span>
+                  <span>May 2026</span>
+                  <span>Jun 2026</span>
+                  <span>Jul 2026</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- SVG Donut Chart representing sector uploads breakdown -->
+            <div class="chart-box">
+              <div class="chart-header">
+                <h3 class="text-sm font-semibold">Verification Types</h3>
+              </div>
+              <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 210px;">
+                <!-- Vector Donut Ring -->
+                <svg width="120" height="120" viewBox="0 0 36 36" class="donut" style="transform: rotate(-90deg);">
+                  <circle class="donut-ring" cx="18" cy="18" r="15.915" fill="transparent" stroke="#E2E8F0" stroke-width="4.2"></circle>
+                  <!-- Blue Segment 70% -->
+                  <circle class="donut-segment" cx="18" cy="18" r="15.915" fill="transparent" stroke="#2563EB" stroke-width="4.2" stroke-dasharray="70 30" stroke-dashoffset="0"></circle>
+                  <!-- Light Blue Segment 20% -->
+                  <circle class="donut-segment" cx="18" cy="18" r="15.915" fill="transparent" stroke="#60A5FA" stroke-width="4.2" stroke-dasharray="20 80" stroke-dashoffset="-70"></circle>
+                  <!-- Red Segment 10% -->
+                  <circle class="donut-segment" cx="18" cy="18" r="15.915" fill="transparent" stroke="#EF4444" stroke-width="4.2" stroke-dasharray="10 90" stroke-dashoffset="-90"></circle>
+                </svg>
+                <!-- Chart Legend -->
+                <div style="display: flex; gap: 1rem; margin-top: 1.25rem; font-size: 0.75rem;">
+                  <div style="display: flex; align-items: center; gap: 0.25rem;">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 99px; background-color: var(--primary);"></span>
+                    <span class="text-muted">Corporate (70%)</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.25rem;">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 99px; background-color: var(--secondary);"></span>
+                    <span class="text-muted">Direct (20%)</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 0.25rem;">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 99px; background-color: var(--danger);"></span>
+                    <span class="text-muted">Flagged (10%)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==========================================
+             SECTION 2: UNIVERSITIES HUB VIEW
+             ========================================== -->
+        <div id="universities-section" style="display: none;">
+          <!-- Breadcrumbs -->
+          <ul class="breadcrumbs">
+            <li><a href="#">Super User Mode</a></li>
+            <li><a href="#">Universities</a></li>
+            <li>Partner Registry</li>
+          </ul>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+              <h1 class="text-2xl font-bold">Registered Educational Institutions</h1>
+              <p class="text-xs text-muted" style="margin-top: 0.25rem;">Manage secure API root configurations, credentials vault, and operational status.</p>
+            </div>
+            <!-- Trigger for modal -->
+            <button class="btn btn-primary" onclick="toggleModal('create-modal', true)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Register University
+            </button>
+          </div>
+
+          <!-- University Management Panel -->
+          <div style="background-color: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+            <div class="search-filter-container">
+              <div class="search-field">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" class="form-control" placeholder="Search institutions by name, email or active status...">
+              </div>
+              
+              <div class="filter-group">
+                <select class="select-filter">
+                  <option value="all">All States</option>
+                  <option value="active">Active System</option>
+                  <option value="pending">Suspended Ops</option>
+                </select>
+                <select class="select-filter">
+                  <option value="latest">Sort by Uploads</option>
+                  <option value="az">Alphabetic</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- University List Table -->
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>University Name</th>
+                    <th>Address</th>
+                    <th>Email</th>
+                    <th>Username</th>
+                    <th>Password Creds</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="university-table-body">
+                  <!-- Loaded dynamically from Supabase database -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pagination Bar -->
+            <div class="pagination">
+              <span class="text-xs text-muted">Showing 1 to 4 of 14 Universities</span>
+              <div class="pagination-pages">
+                <button class="page-btn active">1</button>
+                <button class="page-btn">2</button>
+                <button class="page-btn">3</button>
+                <button class="page-btn">4</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: Create University Modal (Static layout element - hidden by default, visible on toggle) -->
+  <div id="create-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="text-base font-bold">Register New Affiliated University</h3>
+        <button onclick="toggleModal('create-modal', false)" style="background: none; border: none; cursor: pointer; color: var(--text-light);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="new-name">University Name</label>
+          <input type="text" id="new-name" class="form-control" placeholder="e.g., California Institute of Technology">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-address">Institutional Address</label>
+          <input type="text" id="new-address" class="form-control" placeholder="e.g., 1200 E California Blvd, Pasadena, CA">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-email">Administration Email</label>
+          <input type="email" id="new-email" class="form-control" placeholder="registrar@uni-domain.edu">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="new-user">Registry Username</label>
+            <input type="text" id="new-user" class="form-control" placeholder="caltech_reg_hub">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="new-pass">Secure Access Password</label>
+            <input type="text" id="new-pass" class="form-control" placeholder="caltech##vault7">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="toggleModal('create-modal', false)">Cancel</button>
+        <button class="btn btn-primary" onclick="createNewUniversity()">Register Agency</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Change University Password Modal -->
+  <div id="password-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="text-base font-bold">Change University Password</h3>
+        <button onclick="toggleModal('password-modal', false)" style="background: none; border: none; cursor: pointer; color: var(--text-light);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Password inputs container -->
+        <div id="pwd-fields-container">
+          <div style="background-color: var(--secondary-bg); border: 1px solid rgba(37,99,235,0.25); padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.75rem; color: var(--primary); margin-bottom: 1rem; line-height: 1.4;">
+            <strong>Institutional Security:</strong> Changing this university's password requires OTP verification sent directly to the university's registered email address.
+          </div>
+          <div class="form-group">
+            <label class="form-label">University Name</label>
+            <input type="text" id="pwd-uni-name" class="form-control" value="" disabled style="background-color: var(--bg-light); color: var(--text-muted);">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Registered Institutional Email</label>
+            <input type="text" id="pwd-uni-email" class="form-control" value="" disabled style="background-color: var(--bg-light); color: var(--text-muted);">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pwd-new-pass">New Access Password</label>
+            <input type="password" id="pwd-new-pass" class="form-control" placeholder="Enter new secure password">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pwd-confirm-pass">Confirm New Password</label>
+            <input type="password" id="pwd-confirm-pass" class="form-control" placeholder="Re-enter new secure password">
+          </div>
+        </div>
+
+        <!-- University OTP Verification panel -->
+        <div id="pwd-otp-fields" style="display: none;">
+          <div style="background-color: var(--secondary-bg); border: 1px solid rgba(37,99,235,0.25); padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.75rem; color: var(--primary); margin-bottom: 1.25rem; line-height: 1.4;">
+            <strong>Verification Code Dispatched:</strong> A 6-digit OTP verification code has been sent to the university's registered institutional email: <span id="pwd-masked-email" style="font-weight: 700; color: var(--text-main);">...</span>.
+          </div>
+          <!-- Dev OTP display: shown only when SMTP is not configured -->
+          <div id="pwd-dev-otp-box" style="display: none; background: #fef9c3; border: 1.5px solid #eab308; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1rem; text-align: center;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">⚠ SMTP Not Configured — OTP Code (Admin Only)</div>
+            <div id="pwd-dev-otp-code" style="font-size: 2rem; font-weight: 800; letter-spacing: 0.3em; font-family: monospace; color: #1e3a8a;"></div>
+            <div style="font-size: 0.7rem; color: #78350f; margin-top: 4px;">Copy this code and enter it in the field below. Set SMTP credentials in .env to enable email delivery.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pwd-otp-code">One-Time Passcode (OTP)</label>
+            <input type="text" id="pwd-otp-code" class="form-control" placeholder="Enter 6-digit OTP" maxlength="6" style="letter-spacing: 0.25em; text-align: center; font-size: 1.125rem; font-family: monospace;">
+          </div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;">
+            <span>Code expires in: <strong id="pwd-otp-timer" style="color: var(--primary);">05:00</strong></span>
+            <a href="#" id="pwd-otp-resend" onclick="resendUniversityPasswordOTP(event)" style="font-weight: 500; text-decoration: none;">Resend OTP</a>
+          </div>
+          <div id="pwd-otp-error" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.75rem; display: none;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="pwd-cancel-btn" onclick="toggleModal('password-modal', false)">Cancel</button>
+        <button class="btn btn-primary" id="pwd-submit-btn" onclick="handleUniversityPasswordChange()">Send OTP & Change Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit University Modal (Static layout element - hidden by default, visible on toggle) -->
+  <div id="edit-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="text-base font-bold">Manage University Details</h3>
+        <button onclick="toggleModal('edit-modal', false)" style="background: none; border: none; cursor: pointer; color: var(--text-light);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="edit-fields-container">
+          <div class="form-group">
+            <label class="form-label">University Name</label>
+            <input type="text" id="edit-uni-name" class="form-control" value="">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-address">Institutional Address</label>
+            <input type="text" id="edit-address" class="form-control" value="">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-email">Registered Contact Email</label>
+            <input type="email" id="edit-email" class="form-control" value="">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-user">Portal Username</label>
+            <input type="text" id="edit-user" class="form-control" value="">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-status">Operation Status</label>
+            <select id="edit-status" class="select-filter" style="width: 100%; border: 1px solid var(--border-color); padding: 0.625rem 0.875rem;">
+              <option value="Active">Active</option>
+              <option value="Pending">Pending</option>
+              <option value="Suspended">Suspended</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="toggleModal('edit-modal', false)">Cancel</button>
+        <button class="btn btn-primary" id="edit-submit-btn" onclick="saveUniversityEdit()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Database Management Actions Script -->
+  <script>
+    let activeEditingId = null;
+    let activePasswordUniId = null;
+    let localUniversitiesList = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Injects Supabase Connection config settings
+      injectSupabaseSettingsModal();
+
+      // Check admin session authorization
+      if (sessionStorage.getItem('admin_session') !== 'active') {
+        alert('Access denied! Administrator credentials authentication required.');
+        window.location.href = 'admin-login.html';
+        return;
+      }
+
+      loadDatabaseInstitutions();
+    });
+
+    function toggleModal(modalId, isVisible) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.style.display = isVisible ? 'flex' : 'none';
+      }
+      if (modalId === 'password-modal') {
+        clearInterval(pwdOTPTimerInterval);
+        if (isVisible) {
+          document.getElementById('pwd-otp-code').value = '';
+          document.getElementById('pwd-new-pass').value = '';
+          document.getElementById('pwd-confirm-pass').value = '';
+          document.getElementById('pwd-fields-container').style.display = 'block';
+          document.getElementById('pwd-otp-fields').style.display = 'none';
+          document.getElementById('pwd-otp-error').style.display = 'none';
+          
+          const submitBtn = document.getElementById('pwd-submit-btn');
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Send OTP & Change Password';
+          
+          const cancelBtn = document.getElementById('pwd-cancel-btn');
+          cancelBtn.innerText = 'Cancel';
+          cancelBtn.setAttribute('onclick', "toggleModal('password-modal', false)");
+        }
+      }
+    }
+
+    // Toggle different sub-view panels dynamically in the single page admin layout
+    function switchAdminSection(sectionId, menuItemId) {
+      document.getElementById('dashboard-section').style.display = 'none';
+      document.getElementById('universities-section').style.display = 'none';
+
+      document.getElementById(sectionId).style.display = 'block';
+
+      document.getElementById('menu-dash').classList.remove('active');
+      document.getElementById('menu-univ').classList.remove('active');
+      document.getElementById('menu-analytics').classList.remove('active');
+      document.getElementById('menu-reports').classList.remove('active');
+
+      document.getElementById(menuItemId).classList.add('active');
+
+      const activeText = document.getElementById(menuItemId).querySelector('span').innerText;
+      document.getElementById('breadcrumb-active').innerText = activeText;
+    }
+
+    // Fetch and populate university list dynamically from Supabase
+    async function loadDatabaseInstitutions() {
+      const tbody = document.getElementById('university-table-body');
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">Fetching registries database...</td></tr>`;
+
+      try {
+        const { data: list, error } = await getUniversitiesList();
+        
+        if (error) {
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--danger); padding: 2rem;">Error: ${formatSupabaseError(error)}</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = '';
+        if (!list || list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">No registered universities found in database.</td></tr>`;
+          return;
+        }
+
+        localUniversitiesList = list;
+
+        list.forEach(uni => {
+          const statusBadge = uni.status === 'Active' ? 'badge-success' : 'badge-warning';
+
+          const tr = document.createElement('tr');
+          tr.setAttribute('data-id', uni.id);
+          tr.innerHTML = `
+            <td><div class="font-semibold">${uni.name}</div></td>
+            <td>${uni.address || 'N/A'}</td>
+            <td class="text-muted">${uni.email || 'N/A'}</td>
+            <td><code>${uni.username}</code></td>
+            <td><code class="text-light">••••••••</code></td>
+            <td><span class="badge ${statusBadge}">● ${uni.status}</span></td>
+            <td>
+              <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                <button class="btn btn-primary btn-sm" onclick="openPasswordModal('${uni.id}')" title="Change Password for this university via registered email OTP">Change Password</button>
+                <button class="btn btn-secondary btn-sm" onclick="openEditModal('${uni.id}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteUniversityFromDb('${uni.id}')">Delete</button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Update overall summary KPIs
+        updateSummaryKpis(list);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--danger); padding: 2rem;">Integration error: ${err.message}</td></tr>`;
+      }
+    }
+
+    // Dynamic metrics stats updating
+    async function updateSummaryKpis(list) {
+      try {
+        const metricsRes = await getOverallMetrics();
+        const universitiesCount = metricsRes.data ? metricsRes.data.universitiesCount : list.length;
+        const certificatesCount = metricsRes.data ? metricsRes.data.certificatesCount : 0;
+
+        const kpis = document.querySelectorAll('.kpi-num');
+        if (kpis && kpis.length >= 2) {
+          kpis[0].innerText = universitiesCount;
+          kpis[1].innerText = certificatesCount.toLocaleString();
+          kpis[2].innerText = certificatesCount.toLocaleString(); // Verified counts
+        }
+
+        const pagSpan = document.querySelector('.pagination span');
+        if (pagSpan) {
+          pagSpan.innerText = `Showing 1 to ${list.length} of ${universitiesCount} Universities`;
+        }
+      } catch (e) {
+        console.error("Metric calculation error: ", e);
+      }
+    }
+
+    // Register a new agency institution to Supabase
+    async function createNewUniversity() {
+      const name = document.getElementById('new-name').value.trim();
+      const address = document.getElementById('new-address').value.trim();
+      const email = document.getElementById('new-email').value.trim();
+      const username = document.getElementById('new-user').value.trim();
+      const password = document.getElementById('new-pass').value.trim();
+
+      if (!name || !address || !email || !username || !password) {
+        alert('Please fill out all university registration fields.');
+        return;
+      }
+
+      const newUni = {
+        name,
+        address,
+        email,
+        username,
+        password,
+        status: 'Active'
+      };
+
+      const { data, error } = await insertUniversity(newUni);
+
+      if (error) {
+        alert("Failed to insert university in database:\n" + formatSupabaseError(error));
+        return;
+      }
+
+      // Reset fields
+      document.getElementById('new-name').value = '';
+      document.getElementById('new-address').value = '';
+      document.getElementById('new-email').value = '';
+      document.getElementById('new-user').value = '';
+      document.getElementById('new-pass').value = '';
+
+      // Close modal
+      toggleModal('create-modal', false);
+
+      // Reload database values
+      await loadDatabaseInstitutions();
+    }
+
+    // Dynamic Edit Modal populate
+    function openEditModal(id) {
+      activeEditingId = id;
+      const uni = localUniversitiesList.find(u => u.id === id);
+      if (!uni) return;
+
+      document.getElementById('edit-uni-name').value = uni.name || '';
+      document.getElementById('edit-address').value = uni.address || '';
+      document.getElementById('edit-email').value = uni.email || '';
+      document.getElementById('edit-user').value = uni.username || '';
+      document.getElementById('edit-status').value = uni.status || 'Active';
+      
+      toggleModal('edit-modal', true);
+    }
+
+    // Save general university edits
+    async function saveUniversityEdit() {
+      if (!activeEditingId) return;
+
+      const name = document.getElementById('edit-uni-name').value.trim();
+      const address = document.getElementById('edit-address').value.trim();
+      const email = document.getElementById('edit-email').value.trim();
+      const username = document.getElementById('edit-user').value.trim();
+      const status = document.getElementById('edit-status').value;
+
+      if (!name || !email || !username) {
+        alert('University Name, Email and Username are required.');
+        return;
+      }
+
+      const updates = { name, address, email, username, status };
+      const submitBtn = document.getElementById('edit-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Saving...';
+
+      try {
+        const { error } = await updateUniversityData(activeEditingId, updates);
+        if (error) {
+          alert("Failed to update university details:\n" + formatSupabaseError(error));
+          return;
+        }
+
+        toggleModal('edit-modal', false);
+        activeEditingId = null;
+        await loadDatabaseInstitutions();
+      } catch (err) {
+        alert("Unexpected error updating university: " + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Save Changes';
+      }
+    }
+
+    // ==========================================
+    // CHANGE PASSWORD WITH REGISTERED EMAIL OTP
+    // ==========================================
+
+    let pwdOTPTimerInterval = null;
+    let pwdOTPOpenedTime = 0;
+
+    function openPasswordModal(id) {
+      activePasswordUniId = id;
+      const uni = localUniversitiesList.find(u => u.id === id);
+      if (!uni) return;
+
+      document.getElementById('pwd-uni-name').value = uni.name || '';
+      document.getElementById('pwd-uni-email').value = uni.email || 'No email registered in database';
+      
+      toggleModal('password-modal', true);
+    }
+
+    function resetPasswordOTPModal() {
+      clearInterval(pwdOTPTimerInterval);
+      document.getElementById('pwd-fields-container').style.display = 'block';
+      document.getElementById('pwd-otp-fields').style.display = 'none';
+      document.getElementById('pwd-otp-error').style.display = 'none';
+      
+      const submitBtn = document.getElementById('pwd-submit-btn');
+      submitBtn.innerText = 'Send OTP & Change Password';
+      
+      const cancelBtn = document.getElementById('pwd-cancel-btn');
+      cancelBtn.innerText = 'Cancel';
+      cancelBtn.setAttribute('onclick', "toggleModal('password-modal', false)");
+    }
+
+    function startPasswordOTPTimer(durationSeconds = 300) {
+      clearInterval(pwdOTPTimerInterval);
+      pwdOTPOpenedTime = Date.now();
+      
+      const timerSpan = document.getElementById('pwd-otp-timer');
+      const resendLink = document.getElementById('pwd-otp-resend');
+      
+      resendLink.style.pointerEvents = 'none';
+      resendLink.style.opacity = '0.5';
+      
+      pwdOTPTimerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - pwdOTPOpenedTime) / 1000);
+        const remaining = Math.max(0, durationSeconds - elapsed);
+        
+        const m = Math.floor(remaining / 60);
+        const s = remaining % 60;
+        timerSpan.innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        
+        if (remaining <= 0) {
+          clearInterval(pwdOTPTimerInterval);
+          resendLink.style.pointerEvents = 'auto';
+          resendLink.style.opacity = '1';
+          document.getElementById('pwd-otp-error').innerText = 'OTP code has expired. Please click "Resend OTP".';
+          document.getElementById('pwd-otp-error').style.display = 'block';
+        }
+      }, 1000);
+    }
+
+    async function resendUniversityPasswordOTP(event) {
+      if (event) event.preventDefault();
+      if (!activePasswordUniId) return;
+
+      const uni = localUniversitiesList.find(u => u.id === activePasswordUniId);
+      if (!uni || !uni.email) {
+        document.getElementById('pwd-otp-error').innerText = 'University does not have a registered email address.';
+        document.getElementById('pwd-otp-error').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('pwd-otp-error').style.display = 'none';
+      document.getElementById('pwd-otp-code').value = '';
+
+      const resendBtn = document.getElementById('pwd-otp-resend');
+      resendBtn.innerText = 'Sending...';
+
+      const result = await requestPasswordResetOTP({
+        universityId: activePasswordUniId,
+        email: uni.email,
+        contextLabel: `${uni.name} University Portal`
+      });
+
+      resendBtn.innerText = 'Resend OTP';
+
+      if (!result.success) {
+        document.getElementById('pwd-otp-error').innerText = result.message;
+        document.getElementById('pwd-otp-error').style.display = 'block';
+        return;
+      }
+
+      startPasswordOTPTimer(result.expiresInSeconds || 300);
+    }
+
+    async function handleUniversityPasswordChange() {
+      if (!activePasswordUniId) return;
+      const uni = localUniversitiesList.find(u => u.id === activePasswordUniId);
+      if (!uni) return;
+
+      const otpFields = document.getElementById('pwd-otp-fields');
+      const isOTPPhase = otpFields.style.display === 'block';
+
+      if (!isOTPPhase) {
+        const newPass = document.getElementById('pwd-new-pass').value.trim();
+        const confirmPass = document.getElementById('pwd-confirm-pass').value.trim();
+
+        if (!newPass || !confirmPass) {
+          alert('Please enter and confirm the new password.');
+          return;
+        }
+
+        if (newPass !== confirmPass) {
+          alert('New passwords do not match. Please re-enter.');
+          return;
+        }
+
+        if (!uni.email || !uni.email.includes('@')) {
+          alert('This university does not have a valid registered email address in the database.');
+          return;
+        }
+
+        const submitBtn = document.getElementById('pwd-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Dispatching OTP...';
+
+        // Request real OTP email from backend
+        const otpResult = await requestPasswordResetOTP({
+          universityId: uni.id,
+          email: uni.email,
+          contextLabel: `${uni.name} University Portal`
+        });
+
+        submitBtn.disabled = false;
+
+        if (!otpResult.success) {
+          alert(otpResult.message);
+          submitBtn.innerText = 'Send OTP & Change Password';
+          return;
+        }
+
+        // Transition to OTP verification phase
+        document.getElementById('pwd-masked-email').innerText = otpResult.maskedEmail || uni.email;
+        document.getElementById('pwd-fields-container').style.display = 'none';
+        document.getElementById('pwd-otp-fields').style.display = 'block';
+        document.getElementById('pwd-otp-error').style.display = 'none';
+
+        // If SMTP is not configured, show the OTP directly in the modal
+        const devOtpBox = document.getElementById('pwd-dev-otp-box');
+        const devOtpCode = document.getElementById('pwd-dev-otp-code');
+        if (otpResult.smtpNotConfigured && otpResult.devOtp) {
+          devOtpCode.innerText = otpResult.devOtp;
+          devOtpBox.style.display = 'block';
+        } else {
+          devOtpBox.style.display = 'none';
+          devOtpCode.innerText = '';
+        }
+
+        startPasswordOTPTimer(otpResult.expiresInSeconds || 300);
+
+        submitBtn.innerText = 'Verify OTP & Save Password';
+        const cancelBtn = document.getElementById('pwd-cancel-btn');
+        cancelBtn.innerText = 'Back';
+        cancelBtn.setAttribute('onclick', 'resetPasswordOTPModal()');
+
+      } else {
+        // Phase 2: Verify OTP and save new password
+        const otpInput = document.getElementById('pwd-otp-code').value.trim();
+        if (!otpInput) {
+          document.getElementById('pwd-otp-error').innerText = 'Please enter the 6-digit OTP code.';
+          document.getElementById('pwd-otp-error').style.display = 'block';
+          return;
+        }
+
+        const submitBtn = document.getElementById('pwd-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Verifying OTP...';
+
+        const verifyResult = await verifyPasswordResetOTP({
+          universityId: uni.id,
+          email: uni.email,
+          otp: otpInput
+        });
+
+        if (!verifyResult.success) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Verify OTP & Save Password';
+          document.getElementById('pwd-otp-error').innerText = verifyResult.message;
+          document.getElementById('pwd-otp-error').style.display = 'block';
+          return;
+        }
+
+        // OTP Verified! Commit new password to Supabase database
+        const newPass = document.getElementById('pwd-new-pass').value.trim();
+        submitBtn.innerText = 'Updating Database...';
+
+        try {
+          const { error } = await updateUniversityData(uni.id, { password: newPass });
+          if (error) {
+            alert('Failed to update university password in database:\n' + formatSupabaseError(error));
+            return;
+          }
+
+          toggleModal('password-modal', false);
+          activePasswordUniId = null;
+          alert(`Password for ${uni.name} updated successfully!`);
+          await loadDatabaseInstitutions();
+        } catch (dbErr) {
+          alert('Database error updating password: ' + dbErr.message);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+    }
+
+    // Delete university confirmation
+    async function deleteUniversityFromDb(id) {
+      if (!confirm('Are you sure you want to delete this University registration? Critical warning: This will permanently delete all issued certificates registered by this agency!')) {
+        return;
+      }
+
+      const { error } = await removeUniversity(id);
+
+      if (error) {
+        alert("Failed to delete university in Supabase:\n" + formatSupabaseError(error));
+        return;
+      }
+
+      // Reload
+      await loadDatabaseInstitutions();
+    }
+
+    // Sign out administrator session
+    function logoutAdminNode() {
+      sessionStorage.removeItem('admin_session');
+      window.location.href = 'index.html';
+    }
+  </script>
+
+
+
+</body>
+</html>

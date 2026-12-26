@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Academic Certificate Verification System | CertiTrust</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Supabase Integration SDK & Helpers -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+  <!-- Tesseract.js – used only as OCR fallback when PDF.js returns no text (scanned/image-based PDFs) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="js/config.js?v=20260918"></script>
+  <script src="js/pinata.js?v=20260918"></script>
+  <script src="js/blockchain.js?v=20260918"></script>
+  <script src="js/supabase-db.js?v=20260918"></script>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <navbar>
+    <div class="logo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>CertiTrust</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#" class="active">Home</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#verify">Verify Certificate</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="university-login.html" class="btn btn-secondary btn-sm">University Login</a>
+      <a href="admin-login.html" class="btn btn-primary btn-sm">Admin Login</a>
+    </div>
+  </navbar>
+
+  <!-- Hero Section -->
+  <main class="hero-wrapper" style="margin: 4.5rem auto;">
+    <div>
+      <span class="hero-tag">Cryptographic & Secure Verification</span>
+      <h1 class="hero-title">Academic Certificate Verification</h1>
+      <p class="hero-subtitle">Instantly verify the authenticity of academic credentials using permanent, tamper-proof cryptographic verification technology. Protect your enterprise from credential fraud.</p>
+      <div class="hero-buttons">
+        <a href="#verify" class="btn btn-primary btn-lg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Verify Certificate
+        </a>
+        <a href="#features" class="btn btn-secondary btn-lg">Learn More</a>
+      </div>
+    </div>
+    
+    <!-- Hero Illustration - Verification Network Diagram -->
+    <div class="hero-graphic">
+      <svg width="280" height="280" viewBox="0 0 200 200" fill="none" style="position: absolute; overflow: visible;">
+        <!-- Network Connection Lines -->
+        <line x1="40" y1="40" x2="160" y2="40" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 4" />
+        <line x1="160" y1="40" x2="160" y2="160" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 4" />
+        <line x1="160" y1="160" x2="40" y2="160" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 4" />
+        <line x1="40" y1="160" x2="40" y2="40" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 4" />
+        <line x1="40" y1="40" x2="100" y2="100" stroke="#2563EB" stroke-width="1" opacity="0.4" />
+        <line x1="160" y1="40" x2="100" y2="100" stroke="#2563EB" stroke-width="1" opacity="0.4" />
+        <line x1="160" y1="160" x2="100" y2="100" stroke="#2563EB" stroke-width="1" opacity="0.4" />
+        <line x1="40" y1="160" x2="100" y2="100" stroke="#2563EB" stroke-width="1" opacity="0.4" />
+
+        <!-- Node 1 (Top Left) -->
+        <circle cx="40" cy="40" r="14" fill="#EFF6FF" stroke="#60A5FA" stroke-width="2" />
+        <path d="M37 40l2 2 4-4" stroke="#2563EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        
+        <!-- Node 2 (Top Right - Active block) -->
+        <circle cx="160" cy="40" r="14" fill="#EFF6FF" stroke="#60A5FA" stroke-width="2"/>
+        <path d="M157 40l2 2 4-4" stroke="#2563EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Node 3 (Bottom Right) -->
+        <circle cx="160" cy="160" r="14" fill="#EFF6FF" stroke="#60A5FA" stroke-width="2" />
+        <path d="M157 160l2 2 4-4" stroke="#2563EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Node 4 (Bottom Left) -->
+        <circle cx="40" cy="160" r="14" fill="#EFF6FF" stroke="#60A5FA" stroke-width="2" />
+        <path d="M37 160l2 2 4-4" stroke="#2563EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Center Node (Shield) -->
+        <circle cx="100" cy="100" r="30" fill="#2563EB" />
+        <path d="M100 88s-6 3-10 3v9c0 5 10 12 10 12s10-7 10-12v-9c-4 0-10-3-10-3z" fill="white"/>
+      </svg>
+      <div class="glass-badge-demo" style="bottom: 1.5rem; right: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+        <span class="badge badge-success">âœ“ System Status</span>
+        <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-main);">Active</span>
+      </div>
+      <div class="glass-badge-demo" style="top: 1.5rem; left: 1.5rem;">
+        <div style="font-size: 0.6875rem; color: var(--text-muted); font-weight: 500;">Verification Engine</div>
+        <div style="font-weight: 700; color: var(--primary); font-size: 1.125rem;">100% Online</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Features Section -->
+  <section id="features" class="features-section" style="margin-bottom: 4rem;">
+    <div style="text-align: center; margin-bottom: 3rem;">
+      <h2 class="text-3xl">Platform Core Pillars</h2>
+      <p class="text-muted" style="max-width: 600px; margin: 0.5rem auto 0 auto;">Zero-trust validation pipeline utilizing cryptography to secure and verify records.</p>
+    </div>
+    
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3 class="text-lg font-semibold" style="margin-bottom: 0.5rem;">Tamper Proof</h3>
+        <p class="text-sm text-muted">Cryptographic hashes stored in the secure registry can never be modified or altered undetected.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h3 class="text-lg font-semibold" style="margin-bottom: 0.5rem;">Secure Vault</h3>
+        <p class="text-sm text-muted">Cryptographic hashing guarantees student transcript records remain fully confidential and securely stored.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </div>
+        <h3 class="text-lg font-semibold" style="margin-bottom: 0.5rem;">Institutional Registry</h3>
+        <p class="text-sm text-muted">Direct digital validation against institutional registrar records prevents single-point errors and credential fraud.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Certificate Verification Section (Static UI Design) -->
+  <section id="verify" class="verify-section">
+    <div class="verify-container">
+      <div style="text-align: center; margin-bottom: 2.5rem;">
+        <h2 class="text-3xl">Secure Verification Hub</h2>
+        <p class="text-muted" style="margin-top: 0.5rem;">Upload the PDF certificate to scan against the verified registry.</p>
+      </div>
+
+      <!-- File input overlay -->
+      <input type="file" id="public-verify-input" accept=".pdf" style="display: none;" onchange="handlePublicUpload(event)">
+      
+      <!-- Drag and Drop Box -->
+      <div id="dropzone-box" class="drag-area" style="cursor: pointer;" onclick="document.getElementById('public-verify-input').click()">
+        <div class="upload-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <h3>Select Certificate File</h3>
+        <p class="text-sm text-muted" style="margin: 0.25rem 0 1rem 0;">Drag and drop PDF page here, or click to browse</p>
+        <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); document.getElementById('public-verify-input').click()">Browse Certificate PDF</button>
+      </div>
+
+      <!-- Uploading progress loader (hidden at start) -->
+      <div id="public-upload-progress" style="display: none; background: white; border: 1px solid var(--border-color); padding: 1.5rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; font-size: 0.875rem;">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="font-semibold" id="public-upload-filename">certificate_payload.pdf</span>
+          </div>
+          <span class="font-semibold text-primary" id="public-upload-percent">0%</span>
+        </div>
+        <div class="progress-bar-container">
+          <div id="public-progress-fill" class="progress-bar-fill" style="width: 0%;"></div>
+        </div>
+        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; text-align: center;">Scanning certificate database...</div>
+      </div>
+
+      <!-- Outcome Visual Results (displays both states side-by-side or after mock upload complete) -->
+      <div id="verify-outcomes-grid" class="result-grid">
+
+        <!-- State 1: Original Certificate (Green Theme) -->
+        <div class="result-card result-card-ok" id="card-success">
+          <div class="result-header result-header-ok">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span>Original Certificate</span>
+          </div>
+          
+          <div class="result-row">
+            <span>Candidate Name</span>
+            <span id="res-student-name">Sarah Jenkins</span>
+          </div>
+          <div class="result-row">
+            <span>Register ID</span>
+            <span id="res-register-id">KARE-2026-CS894</span>
+          </div>
+          <div class="result-row">
+            <span>Degree Program</span>
+            <span id="res-degree">B.S. in Computer Science & Engineering</span>
+          </div>
+          <div class="result-row">
+            <span>Department</span>
+            <span id="res-department">Computer Science and Engineering</span>
+          </div>
+          <div class="result-row">
+            <span>Graduation Year</span>
+            <span id="res-year">June 2026</span>
+          </div>
+          <div class="result-row">
+            <span>Issuing Institute</span>
+            <span id="res-university">Kalasalingam Academy of Research and Education</span>
+          </div>
+          
+          <div id="res-block-info" style="background-color: var(--success-bg); border: 1px solid var(--success-border); border-radius: var(--radius-md); padding: 0.75rem; text-align: center; color: var(--success); font-weight: 600; font-size: 0.75rem; margin-top: 1.25rem;">
+            âœ“ Certificate Verified Successfully
+          </div>
+          
+          <div id="res-stored-image-container" style="margin-top: 1.25rem; text-align: center; display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Stored Certificate Image</div>
+              <a id="res-ipfs-link" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 0.72rem; color: #0284c7; background: #e0f2fe; padding: 0.2rem 0.5rem; border-radius: 4px; text-decoration: none; font-weight: 600; align-items: center; gap: 4px;" title="View on decentralized Pinata IPFS Gateway">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg> Pinata IPFS
+              </a>
+            </div>
+            <img id="res-stored-image" src="" alt="Stored Certificate" style="max-width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);" />
+          </div>
+        </div>
+
+        <!-- State 2: Not Original Certificate (Red Theme) -->
+        <div class="result-card result-card-error" id="card-error">
+          <div class="result-header result-header-error">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Not Original Certificate</span>
+          </div>
+          
+          <div style="text-align: center; padding: 1.25rem 0 0.75rem 0; border-bottom: 1px solid var(--border-color);">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="1.5" style="margin-bottom: 0.5rem;"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <h4 class="font-bold text-danger" style="margin-bottom: 0.25rem; font-size: 1rem;">Verification Integrity Check Failed</h4>
+            <p class="text-xs text-muted" id="res-error-desc" style="margin-bottom: 0.5rem; line-height: 1.4; padding: 0 1rem;">The uploaded certificate document could not be validated against the official blockchain registry.</p>
+          </div>
+
+          <div id="res-error-reason-container" style="background-color: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: var(--radius-md); padding: 0.75rem; font-size: 0.75rem; text-align: left; color: var(--danger); margin: 1rem 0 0 0; display: none;">
+            <strong>Verification Failure Reason:</strong> <span id="res-error-reason">None</span>
+          </div>
+          
+          <div style="background-color: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: var(--radius-md); padding: 0.75rem; font-size: 0.75rem; text-align: left; color: var(--danger); margin: 1rem 0 0 0;">
+            <strong>Security Notice:</strong> The certificate content, metadata, or signature could not be verified against the official registry records.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Action Button to reset verify views -->
+      <div id="reset-verify-btn-container" style="display: none; text-align: center; margin-top: 2rem;">
+        <button class="btn btn-secondary" onclick="resetPublicVerification()">Verify Another Document</button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer style="background-color: var(--sidebar-bg); color: rgba(255, 255, 255, 0.6); padding: 4rem 2rem 2rem 2rem; border-top: 1px solid rgba(255, 255, 255, 0.05);">
+    <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 3rem; margin-bottom: 3rem;">
+      <div>
+        <div class="logo" style="color: white; margin-bottom: 1rem;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>CertiTrust</span>
+        </div>
+        <p style="font-size: 0.8125rem; line-height: 1.6;">Providing immutable academic validation interfaces for colleges, boards, and auditing administrators since 2026.</p>
+      </div>
+      <div>
+        <h4 style="color: white; font-size: 0.875rem; margin-bottom: 1rem;">Developer Center</h4>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8125rem;">
+          <li><a href="#" style="color: rgba(255, 255, 255, 0.65);">Api Docs</a></li>
+          <li><a href="#" style="color: rgba(255, 255, 255, 0.65);">Security Standards</a></li>
+          <li><a href="#" style="color: rgba(255, 255, 255, 0.65);">Audit Protocols</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="color: white; font-size: 0.875rem; margin-bottom: 1rem;">Institutional</h4>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8125rem;">
+          <li><a href="university-login.html" style="color: rgba(255, 255, 255, 0.65);">University Portal Login</a></li>
+          <li><a href="admin-login.html" style="color: rgba(255, 255, 255, 0.65);">Operations Hub Console</a></li>
+          <li><a href="#" style="color: rgba(255, 255, 255, 0.65);">Affiliated Institutions</a></li>
+          <li><a href="#" style="color: rgba(255, 255, 255, 0.65);">System Operational SLA</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="color: white; font-size: 0.875rem; margin-bottom: 1rem;">Platform Legals</h4>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8125rem;">
+          <li><a href="#" style="color: rgba(255, 255, 255, 0.65);">Security Standards</a></li>
+          <li><a href="#" style="color: rgba(255, 255, 255, 0.65);">Terms of Service</a></li>
+          <li><a href="#" style="color: rgba(255, 255, 255, 0.65);">Privacy Policy</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div style="max-width: 1200px; margin: 0 auto; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; font-size: 0.75rem; flex-wrap: wrap; gap: 1rem;">
+      <span>Â© 2026 CertiTrust Systems Inc. All rights reserved.</span>
+      <div style="display: flex; gap: 1.5rem;">
+        <span style="color: var(--success); font-weight: 500;">â— System Online</span>
+        <span>Version 1.4.0 (Enterprise Suite)</span>
+    </div>
+  </footer>
+
+  <!-- Database Verification Actions Script -->
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      // Injects floating Supabase connection settings panel
+      injectSupabaseSettingsModal();
+    });
+
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    }
+
+    async function extractTextFromPDF(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdf = await loadingTask.promise;
+      let fullText = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        const items = textContent.items;
+        let pageText = "";
+        let lastX = null, lastY = null, lastWidth = 0, lastFontSize = 12;
+        for (const item of items) {
+          if (!item.str) continue;
+          const x = item.transform[4];
+          const y = item.transform[5];
+          const fontSize = Math.abs(item.transform[0]) || Math.abs(item.transform[3]) || 12;
+          if (lastX === null) {
+            pageText += item.str;
+          } else {
+            const deltaY = Math.abs(y - lastY);
+            const deltaX = x - (lastX + lastWidth);
+            if (deltaY > fontSize * 0.5) {
+              pageText += "\n" + item.str;
+            } else if (deltaX > fontSize * 0.25) {
+              pageText += " " + item.str;
+            } else if (deltaX < -fontSize * 0.25) {
+              pageText += "\n" + item.str;
+            } else {
+              // Adjacent glyphs of the same word â€” no space
+              pageText += item.str;
+            }
+          }
+          lastX = x;
+          lastY = y;
+          lastWidth = item.width || (item.str.length * fontSize * 0.5);
+          lastFontSize = fontSize;
+        }
+        fullText += pageText + "\n";
+      }
+      return fullText;
+    }
+
+    // ── Helper: clean and normalize Certificate ID ──
+    function cleanCertificateId(idStr) {
+      if (!idStr) return '';
+      let s = String(idStr)
+        .replace(/^(?:Certificate\s+(?:ID|Number|No\.?)|Cert\s+(?:ID|No\.?)|Credential\s+(?:ID|Number|No\.?)|Verification\s+ID|Document\s+ID)\s*[:.\-\u2500]*\s*/i, '')
+        .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '')
+        .replace(/[\r\n]+/g, ' ')
+        .trim();
+      
+      // Stop before known trailing labels if present on same line
+      s = s.replace(/\s+(?:Date|Issue\s+Date|Date\s+of\s+Issue|Issued|Candidate|Student|Name|Reg|Registration|Degree|Department|Dept|University|Year)\b.*$/i, '').trim();
+
+      // Extract the continuous ID token
+      const tokenMatch = s.match(/^([A-Za-z0-9][A-Za-z0-9\-_./]{2,50})/);
+      if (tokenMatch && tokenMatch[1]) {
+        s = tokenMatch[1];
+      }
+      return s.replace(/[.,:;]+$/, '').trim();
+    }
+
+    // ── Helper: normalise a name string (trim, collapse spaces, ALL-CAPS → Title Case) ──
+    function normalizeOcrName(str) {
+      if (!str) return '';
+      let s = str.trim().replace(/\s+/g, ' ');
+      s = s.replace(/[,.\-\s]+$/, '').trim();
+      // ALL-CAPS → Title Case (OCR / PDF.js large-bold fonts frequently output all-caps)
+      if (/^[A-Z\s'.\-]+$/.test(s) && s.length > 2) {
+        s = s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      }
+      return s;
+    }
+
+    function parseCertificateText(text) {
+      // Guard against null/empty
+      if (!text || text.trim().length === 0) {
+        return {
+          certificateId: "Field not found",
+          name: "Field not found",
+          registerId: "Field not found",
+          department: "Field not found",
+          degree: "Field not found",
+          graduationYear: "Field not found"
+        };
+      }
+
+      let certificateId = "", name = "", registerId = "", department = "", degree = "", graduationYear = "", university = "";
+
+      // ─────────────────────────────────────────────────────────────
+      //  STRATEGY 1 — Line-by-line (best for PDF.js + OCR output)
+      //  Handles: "Label: Value" on same line
+      //           "Label:" on one line, value on the next
+      //           Context-aware name (line after "certify that" etc.)
+      // ─────────────────────────────────────────────────────────────
+      const lines = text.split(/\r?\n|\r/).map(l => l.trim()).filter(l => l.length > 0);
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const nextLine = (lines[i + 1] || '').trim();
+
+        // ── Certificate ID ──
+        if (!certificateId) {
+          const certIdLabelRx = /^(?:Certificate\s+(?:ID|Number|No\.?)|Cert\s+(?:ID|No\.?)|Credential\s+(?:ID|Number|No\.?)|Verification\s+ID|Document\s+ID)\s*[:.\-\u2500]*\s*(.+)/i;
+          const mCert = line.match(certIdLabelRx);
+          if (mCert && mCert[1].trim().length > 0) {
+            certificateId = cleanCertificateId(mCert[1]);
+          }
+          if (!certificateId && /^(?:Certificate\s+(?:ID|Number|No\.?)|Cert\s+(?:ID|No\.?)|Credential\s+(?:ID|Number|No\.?)|Verification\s+ID|Document\s+ID)\s*[:.\-\u2500]*\s*$/i.test(line) && nextLine.length > 0) {
+            certificateId = cleanCertificateId(nextLine);
+          }
+          if (!certificateId) {
+            const mCertInline = line.match(/\b(CERT-[A-Za-z0-9\-_./]+)\b/i);
+            if (mCertInline && mCertInline[1]) {
+              certificateId = cleanCertificateId(mCertInline[1]);
+            }
+          }
+          if (!certificateId) {
+            const mCertCustom = line.match(/\b([A-Z0-9]{3,10}-[A-Z0-9]{2,10}-\d{4}-\d{1,6})\b/i);
+            if (mCertCustom && mCertCustom[1]) {
+              certificateId = cleanCertificateId(mCertCustom[1]);
+            }
+          }
+        }
+
+        // ── Name ──
+        if (!name) {
+          const m = line.match(/^(?:Candidate\s+Name|Student\s+Name|Full\s+Name|Name)\s*[:\-\u2500]+\s*(.{2,})/i);
+          if (m) { name = normalizeOcrName(m[1]); }
+
+          if (!name && /^(?:Candidate\s+Name|Student\s+Name|Full\s+Name|Name)\s*[:\-\u2500]*\s*$/i.test(line) && nextLine.length > 1) {
+            const candidate = normalizeOcrName(nextLine);
+            if (!/\b(registration|number|degree|department|bearing|university|institute|no\b|reg\b|roll|year)\b/i.test(candidate)) {
+              name = candidate;
+            }
+          }
+        }
+
+        // ── Context-aware: name on line after certify-phrase ──
+        if (!name && /^(?:this\s+(?:is\s+to\s+)?certif(?:y|ies)|(?:is\s+)?hereby\s+certif(?:y|ied)|awarded\s+to|presented\s+to|conferred\s+upon|issued\s+to|given\s+to)\b/i.test(line)) {
+          const rest = line.replace(/^(?:this\s+(?:is\s+to\s+)?certif(?:y|ies)|(?:is\s+)?hereby\s+certif(?:y|ied)|awarded\s+to|presented\s+to|conferred\s+upon|issued\s+to|given\s+to)\s*/i, '').trim();
+          if (rest.length > 1 && !/\b(that|registration|bearing|department|university)\b/i.test(rest)) {
+            name = normalizeOcrName(rest);
+          } else {
+            for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+              const candidate = lines[j].trim();
+              if (candidate.length > 2 && candidate.length < 55 &&
+                  /^[A-Za-z][A-Za-z\s'.\-]+$/.test(candidate) &&
+                  !/\b(registration|number|degree|department|bearing|university|institute|no\b|reg\b|roll|year|bachelor|master|doctor|science|certif|awarded|conferred|successfully|completed|course|college)\b/i.test(candidate)) {
+                name = normalizeOcrName(candidate);
+                break;
+              }
+            }
+          }
+        }
+
+        // ── Register ID ──
+        if (!registerId) {
+          const idLabelRx = /^(?:Registration\s+(?:Number|No\.?|ID)|Register\s+(?:Number|No\.?|ID)|Reg(?:istration)?\.?\s+(?:Number|No\.?|ID)|Reg\.?\s*No\.?|Roll\s+(?:Number|No\.?)|Enroll?ment\s+(?:Number|No\.?)|Student\s+(?:ID|Number)|Exam\s+(?:Number|No\.?)|Index\s+(?:Number|No\.))\s*[:.\-\u2500]*\s*(.+)/i;
+          const m2 = line.match(idLabelRx);
+          if (m2 && m2[1].trim().length > 0) {
+            let v = m2[1].trim().replace(/\s*-\s*/g, '-').replace(/\s*\/\s*/g, '/').replace(/[,.\s]+$/, '');
+            if (v.length >= 2) registerId = v;
+          }
+          if (!registerId && /^(?:Registration\s+(?:Number|No\.?|ID)|Register\s+(?:Number|No\.?|ID)|Reg(?:istration)?\.?\s+(?:Number|No\.?|ID)|Reg\.?\s*No\.?|Roll\s+(?:Number|No\.?)|Enroll?ment\s+(?:Number|No\.?)|Student\s+(?:ID|Number))\s*[:.\-\u2500]*\s*$/i.test(line) && nextLine.length > 0) {
+            let v = nextLine.replace(/\s*-\s*/g, '-').replace(/\s*\/\s*/g, '/').replace(/[,.\s]+$/, '').trim();
+            if (v.length >= 2) registerId = v;
+          }
+        }
+
+        // ── Department ──
+        if (!department) {
+          const m3 = line.match(/^(?:Department|Dept\.?|Field\s+of(?:\s+Study)?|Major\s+in|Major|Programme|Program|Branch|Course)\s*[:\-\u2500]+\s*(.{3,})/i);
+          if (m3) { department = m3[1].trim(); }
+          if (!department && /^(?:Department|Dept\.?|Field\s+of(?:\s+Study)?|Major\s+in|Major|Programme|Program|Branch|Course)\s*[:\-\u2500]*\s*$/i.test(line) && nextLine.length > 2) {
+            department = nextLine.trim();
+          }
+        }
+
+        // ── Degree ──
+        if (!degree) {
+          const mDeg = line.match(/^(?:Degree(?:\s+Program)?|Awarded\s+Degree|Program)\s*[:\-\u2500]+\s*(.{3,})/i);
+          if (mDeg) { degree = mDeg[1].trim(); }
+          if (!degree && /^(?:Degree(?:\s+Program)?|Awarded\s+Degree)\s*[:\-\u2500]*\s*$/i.test(line) && nextLine.length > 2) {
+            degree = nextLine.trim();
+          }
+        }
+
+        // ── Graduation Year ──
+        if (!graduationYear) {
+          const m4 = line.match(/^(?:Graduation\s+Year|Year\s+of\s+(?:Graduation|Passing)|Class\s+of|Conferred\s+in|Year)\s*[:\-\u2500]+\s*(20\d{2})/i);
+          if (m4) { graduationYear = m4[1]; }
+          if (!graduationYear) {
+            const ym = line.match(/\b(20\d{2})\b/);
+            if (ym) graduationYear = ym[1];
+          }
+        }
+      }
+
+      // ─────────────────────────────────────────────────────────────
+      //  STRATEGY 2 — Collapsed text regex fallback
+      //  Only runs for fields not found by line-by-line
+      // ─────────────────────────────────────────────────────────────
+      const cleanText = text.replace(/\r?\n|\r/g, ' ').replace(/\s+/g, ' ').trim();
+
+      if (!certificateId) {
+        const certIdRegexes = [
+          /(?:Certificate\s+(?:ID|Number|No\.?)|Cert\s+(?:ID|No\.?)|Credential\s+(?:ID|Number|No\.?)|Verification\s+ID|Document\s+ID)\s*[:.\-\u2500]*\s*([A-Za-z0-9][A-Za-z0-9\-_./]{3,50})/i,
+          /\b(CERT-[A-Za-z0-9\-_./]+)\b/i,
+          /\b([A-Z0-9]{3,10}-[A-Z0-9]{2,10}-\d{4}-\d{1,6})\b/i,
+          /\b([A-Z0-9]{3,10}-\d{4}-[A-Z0-9]{2,8}-\d{1,6})\b/i
+        ];
+        for (const rx of certIdRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            certificateId = cleanCertificateId(m[1]);
+            break;
+          }
+        }
+      }
+
+      if (!name) {
+        const nameRegexes = [
+          /(?:Candidate\s+Name|Student\s+Name|Full\s+Name|Name)\s*[:\-\u2500]+\s*([A-Za-z][A-Za-z\s'.\-]{2,50}?)(?=\s*(?:Reg|Registration|Roll|Dept|Department|Year|Graduation|Issue|Date|bearing|has\b|who\b|,|\.|\d{4})|$)/i,
+          /(?:certif(?:y|ies)\s+that|awarded\s+to|presented\s+to|conferred\s+upon|hereby\s+(?:awarded|given)\s+to|certificate\s+is\s+(?:awarded|presented)\s+to|given\s+to|issued\s+to)\s+([A-Za-z][A-Za-z\s'.\-]{2,50}?)(?=\s*(?:bearing|registration|register|reg|roll|no\b|a\s+student|student\b|has\b|of\b|who\b|successfully|in\b|with\b|on\b|son\b|daughter|,|\.))/i,
+        ];
+        for (const rx of nameRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            let c = m[1].trim().replace(/\s+/g, ' ');
+            c = c.replace(/\s+(?:bearing|registration|register|reg|roll|no|has|of|for|who|successfully|in|with|on|son|daughter)\b.*/i, '').trim();
+            c = normalizeOcrName(c);
+            if (c.length > 2 && c.length < 55 && !/\b(degree|bachelor|master|doctor|science|arts|engineering|registrar|university|institute|certificate|graduation|department|college)\b/i.test(c)) {
+              name = c; break;
+            }
+          }
+        }
+      }
+
+      if (!registerId) {
+        const regRegexes = [
+          /(?:Registration\s+(?:Number|No\.?|ID)|Register\s+(?:Number|No\.?|ID)|Reg(?:istration)?\.?\s+(?:Number|No\.?|ID)|Roll\s+(?:Number|No\.?)|Enroll?ment\s+(?:Number|No\.?)|Student\s+(?:ID|Number)|Exam\s+(?:Number|No\.?)|Index\s+(?:Number|No\.?))\s*[:.\-\u2500]*\s*([A-Za-z0-9][A-Za-z0-9\s\/.\-_]{1,35}?)(?=\s*(?:has\b|who\b|is\b|of\b|Dept|Department|Year|Graduation|Issue|Date|$|[,\n]))/i,
+          /\b([A-Z]{2,8}[\s\-][A-Z]{2,6}[\s\-]\d{4}[\s\-]\d{1,6})\b/,
+          /\b([A-Z]{2,8}[\s\-]\d{4}[\s\-][A-Za-z]{1,6}\d{1,6})\b/,
+          /\b([A-Z]{2,6}\d{4,12})\b/,
+        ];
+        for (const rx of regRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            let c = m[1].trim().replace(/\s*-\s*/g, '-').replace(/\s*\/\s*/g, '/').replace(/[,.\s]+$/, '').trim();
+            if (c.length >= 3 && (/\d/.test(c) || !/^[a-z]+$/.test(c))) { registerId = c; break; }
+          }
+        }
+      }
+
+      if (!department) {
+        const deptRegexes = [
+          /(?:Department|Dept\.?|Field\s+of(?:\s+Study)?|Major\s+in|Major|Programme|Program|Branch|Course)\s*[:\-\u2500]+\s*([A-Za-z][A-Za-z\s&\-]{3,60}?)(?=\s*(?:Registration|Reg|Year|Graduation|Issue|Date|,|\.)|$)/i,
+          /(?:Bachelor\s+of\s+Science|Master\s+of\s+Science|Doctor\s+of\s+Philosophy)\s+in\s+([A-Za-z\s&\-]{3,60}?)(?=\s*(?:Registration|Reg|Year|Graduation|,|\.)|$)/i,
+          /\b(Computer\s+Science(?:\s+and\s+Engineering)?|Electrical\s+Engineering|Mechanical\s+Engineering|Robotics\s+Engineering|Biomedical\s+Science|Architecture|Civil\s+Engineering|Information\s+Technology|Electronics(?:\s+and\s+Communication)?)\b/i,
+        ];
+        for (const rx of deptRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            const c = m[1].trim().replace(/\s+/g, ' ');
+            if (c.length > 3 && c.length < 70) { department = c; break; }
+          }
+        }
+      }
+
+      if (!degree) {
+        const degRegexes = [
+          /(?:Degree(?:\s+Program)?|Awarded\s+Degree|Program)\s*[:\-\u2500]+\s*([A-Za-z][A-Za-z\s&\-]{2,50}?)(?=\s*(?:Registration|Reg|Year|Graduation|Dept|Department|,|\.)|$)/i,
+          /\b(Bachelor\s+of\s+Science|Master\s+of\s+Science|Doctor\s+of\s+Philosophy|Bachelor\s+of\s+Technology|Bachelor\s+of\s+Engineering|Master\s+of\s+Technology)\b/i
+        ];
+        for (const rx of degRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            degree = m[1].trim();
+            break;
+          }
+        }
+      }
+
+      if (!graduationYear) {
+        const yearRegexes = [
+          /(?:Graduation\s+Year|Year\s+of\s+(?:Graduation|Passing)|Class\s+of|Conferred\s+in|Year)\s*[:\-\u2500]+\s*(20\d{2})/i,
+          /\b(20\d{2})\b/
+        ];
+        for (const rx of yearRegexes) {
+          const m = cleanText.match(rx);
+          if (m && m[1]) {
+            graduationYear = m[1].trim();
+            break;
+          }
+        }
+      }
+
+      // If university was not identified in line-by-line, extract from cleanText
+      if (!university) {
+        university = extractUniversityNameFromText(text) || "";
+      }
+
+      return {
+        certificateId: certificateId || "Field not found",
+        university: university || "Field not found",
+        candidateName: name || "Field not found",
+        name: name || "Field not found",
+        registrationNumber: registerId || "Field not found",
+        registerId: registerId || "Field not found",
+        department: department || "Field not found",
+        graduationYear: graduationYear || "Field not found"
+      };
+    }
+
+    function cleanUniversityName(name) {
+      if (!name) return "";
+      let s = name.trim()
+        .replace(/^Affiliated\s+to\s+/i, '')
+        .replace(/\s+\(FICTIONAL\)/gi, '')
+        .replace(/\s+(?:in|at|on|for|by|from|hereby|certifies|certify|awards|awarded|confers|conferred)\s+(?:January|February|March|April|May|June|July|August|September|October|November|December|\d{4}|awards|hereby|certifies|degree|registration|bearing|has).*$/i, '')
+        .replace(/\s+bearing\s+Registration.*$/i, '')
+        .replace(/\s+has\s+successfully.*$/i, '')
+        .replace(/[.,:;]+$/, '')
+        .trim();
+      s = s.replace(/^(?:this\s+is\s+to\s+certify\s+that|awarded\s+by|presented\s+by|conferred\s+by|issued\s+by|graduated\s+from|a\s+student\s+of)\s+.*?\b(?:from|at|by)\s+/i, '');
+      return s.trim();
+    }
+
+    function extractUniversityNameFromText(text) {
+      if (!text) return null;
+      
+      // Strategy A: Check lines first (titles/headers are usually on their own line)
+      const lines = text.split(/\r?\n|\r/).map(l => l.trim()).filter(l => l.length > 0);
+      for (const line of lines) {
+        const cleaned = cleanUniversityName(line);
+        if (/^(?:University|Institute|College|Academy)\s+of\s+[A-Za-z0-9'\-&,\s]+$/i.test(cleaned) ||
+            /^[A-Za-z0-9'\-&,\s]+\s+(?:University|Institute|College|Academy|School|Registry)(?:\s+(?:of|at|in|the|and|&|for)\s+[A-Za-z0-9'\-&,\s]+)*$/i.test(cleaned)) {
+          if (cleaned.length > 5 && cleaned.length < 100 && !/\b(certif|degree|diploma|candidate|student|bearing|completed|autonomous\s+college)\b/i.test(cleaned)) {
+            return cleaned;
+          }
+        }
+      }
+
+      // Strategy B: Regex on collapsed text
+      const cleanText = text.replace(/\r?\n|\r/g, ' ').replace(/\s+/g, ' ').trim();
+      const stopWords = /^(in|at|on|for|with|by|from|hereby|certifies|certify|awards|awarded|confers|conferred|to|the|this|degree|diploma|candidate|student|examination|division|grade|class|session|year|dated|date|dean|registrar|president|chancellor|vice-chancellor)$/i;
+
+      const regexes = [
+        /\b([A-Z0-9][A-Za-z0-9'\-&,]*(?:\s+[A-Za-z0-9'\-&,]+)*\s+(?:University|Institute|College|Academy|School|Registry)(?:\s+(?:of|at|in|the|and|&|for)\s+[A-Z0-9][A-Za-z0-9'\-&,]+)+)\b/i,
+        /\b((?:University|Institute|College|Academy)\s+of\s+[A-Z0-9][A-Za-z0-9'\-&,]+(?:\s+(?:at|in|and)\s+[A-Z0-9][A-Za-z0-9'\-&,]+)?)\b/i,
+        /\b([A-Z0-9][A-Za-z0-9'\-&,]*(?:\s+[A-Za-z0-9'\-&,]+)*\s+(?:University|Institute|College|Academy|School|Registry))\b/i
+      ];
+      for (const regex of regexes) {
+        const match = cleanText.match(regex);
+        if (match && match[1]) {
+          let name = cleanUniversityName(match[1]);
+          if (name.length > 5 && name.length < 100 && !stopWords.test(name)) {
+            return name;
+          }
+        }
+      }
+      return null;
+    }
+
+    function normalizeField(val) {
+      if (!val) return "";
+      return String(val)
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]/g, '')
+        .trim();
+    }
+
+    function normalizeGraduationYear(val) {
+      if (!val) return "";
+      const m = String(val).match(/\b(19\d{2}|20\d{2})\b/);
+      return m ? m[1] : normalizeField(val);
+    }
+
+    function fieldMatches(extracted, onChain) {
+      const e = normalizeField(extracted);
+      const c = normalizeField(onChain);
+      if (!e || !c) return false;
+      return e === c;
+    }
+
+    function yearMatches(extracted, onChain) {
+      const y1 = normalizeGraduationYear(extracted);
+      const y2 = normalizeGraduationYear(onChain);
+      if (!y1 || !y2) return false;
+      return y1 === y2;
+    }
+
+    function normalizeUniName(name) {
+      return normalizeField(name);
+    }
+
+    function compareUniversityNames(extracted, stored) {
+      return fieldMatches(extracted, stored);
+    }
+
+    async function convertPDFToImage(file) {
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+        const pdf = await loadingTask.promise;
+        if (pdf.numPages < 1) {
+          throw new Error("No pages found in the PDF.");
+        }
+        const page = await pdf.getPage(1);
+        const scale = 2.0; // High quality
+        const viewport = page.getViewport({ scale: scale });
+        
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        
+        await page.render({
+          canvasContext: context,
+          viewport: viewport
+        }).promise;
+        
+        return canvas.toDataURL('image/png');
+      } catch (err) {
+        console.error("PDFToImage conversion error:", err);
+        throw new Error(err.message || "Failed to render PDF page onto canvas.");
+      }
+    }
+
+    function computeDHashFromCanvas(sourceCanvas) {
+      const width = 9;
+      const height = 8;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(sourceCanvas, 0, 0, width, height);
+      
+      const imgData = ctx.getImageData(0, 0, width, height).data;
+      const gray = new Uint8Array(width * height);
+      for (let i = 0; i < width * height; i++) {
+        const r = imgData[i * 4];
+        const g = imgData[i * 4 + 1];
+        const b = imgData[i * 4 + 2];
+        gray[i] = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+      }
+      
+      let hash = "";
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width - 1; x++) {
+          const left = gray[y * width + x];
+          const right = gray[y * width + (x + 1)];
+          hash += left > right ? "1" : "0";
+        }
+      }
+      return hash;
+    }
+
+    function extractIpfsCid(rawInput) {
+      if (!rawInput) return '';
+      let s = String(rawInput).trim();
+      if (s.startsWith('ipfs://')) {
+        s = s.replace(/^ipfs:\/\//, '');
+      }
+      if (s.includes('/ipfs/')) {
+        s = s.split('/ipfs/')[1];
+      }
+      s = s.split('?')[0].split('#')[0];
+      return s.trim();
+    }
+
+    // Helper: Calculate SHA-256 hex string of an ArrayBuffer (for Pinata/IPFS PDF)
+    async function computeSha256Hex(arrayBuffer) {
+      const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Helper: Normalize on-chain hash for comparison (lowercase hex, strip 0x)
+    function normalizeHashHex(hash) {
+      if (!hash) return '';
+      return String(hash).trim().toLowerCase().replace(/^0x/, '');
+    }
+
+    // Helper: Fetch IPFS Document ArrayBuffer and verify it is a PDF (reject PNG previews)
+    async function fetchOriginalPdfFromIpfs(cidOrUrl) {
+      if (!cidOrUrl) throw new Error("No IPFS CID or URL provided on blockchain record.");
+
+      const cid = extractIpfsCid(cidOrUrl);
+      const customPinataGateway = (window.PINATA_GATEWAY || '').replace(/\/+$/, '');
+
+      const candidateUrls = [];
+      if (customPinataGateway && cid) {
+        candidateUrls.push(`${customPinataGateway}/ipfs/${cid}`);
+      }
+      if (cid) {
+        candidateUrls.push(`https://gateway.pinata.cloud/ipfs/${cid}`);
+        candidateUrls.push(`https://ipfs.io/ipfs/${cid}`);
+        candidateUrls.push(`https://cloudflare-ipfs.com/ipfs/${cid}`);
+        candidateUrls.push(`https://dweb.link/ipfs/${cid}`);
+        candidateUrls.push(`https://4everland.io/ipfs/${cid}`);
+        candidateUrls.push(`https://w3s.link/ipfs/${cid}`);
+      }
+      if (typeof cidOrUrl === 'string' && (cidOrUrl.startsWith('http://') || cidOrUrl.startsWith('https://'))) {
+        if (!candidateUrls.includes(cidOrUrl)) {
+          candidateUrls.unshift(cidOrUrl);
+        }
+      }
+
+      let lastError = null;
+      for (const url of candidateUrls) {
+        try {
+          console.log("[DEBUG] Attempting to fetch original IPFS certificate PDF from:", url);
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+          const response = await fetch(url, {
+            method: 'GET',
+            mode: 'cors',
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status} ${response.statusText}`);
+          }
+
+          const blob = await response.blob();
+          const arrayBuffer = await blob.arrayBuffer();
+          if (!arrayBuffer || arrayBuffer.byteLength === 0) {
+            throw new Error("Empty response body received from gateway.");
+          }
+
+          const headerBytes = new Uint8Array(arrayBuffer, 0, Math.min(arrayBuffer.byteLength, 8));
+          
+          // Check for PNG signature: 89 50 4E 47 0D 0A 1A 0A
+          const isPng = headerBytes.length >= 4 &&
+            headerBytes[0] === 0x89 &&
+            headerBytes[1] === 0x50 &&
+            headerBytes[2] === 0x4E &&
+            headerBytes[3] === 0x47;
+
+          if (isPng) {
+            const pngErr = new Error("On-chain IPFS CID points to a preview image (PNG) instead of original PDF document.");
+            pngErr.isPngPreview = true;
+            throw pngErr;
+          }
+
+          // Check for PDF signature: %PDF (0x25 0x50 0x44 0x46)
+          const isPdf = blob.type.includes('pdf') || (
+            headerBytes.length >= 4 &&
+            headerBytes[0] === 0x25 &&
+            headerBytes[1] === 0x50 &&
+            headerBytes[2] === 0x44 &&
+            headerBytes[3] === 0x46
+          );
+
+          if (!isPdf) {
+            throw new Error("The file retrieved from IPFS is not a valid PDF document.");
+          }
+
+          console.log(`[DEBUG] ✓ Original PDF successfully retrieved from IPFS (${arrayBuffer.byteLength} bytes) via ${url}`);
+          return {
+            arrayBuffer: arrayBuffer,
+            gatewayUrl: url,
+            cid: cid
+          };
+        } catch (gatewayErr) {
+          if (gatewayErr.isPngPreview) {
+            // Propagate PNG preview error immediately without checking subsequent gateways
+            throw gatewayErr;
+          }
+          console.warn(`[DEBUG] Gateway attempt failed (${url}):`, gatewayErr.message || gatewayErr);
+          lastError = gatewayErr;
+        }
+      }
+
+      throw new Error(`Unable to retrieve original certificate PDF from IPFS/Pinata gateway. (${lastError ? lastError.message : 'All gateways failed'})`);
+    }
+
+    // Helper: Render first page of an ArrayBuffer PDF onto a canvas Data URL for display
+    async function renderPdfBufferToDataUrl(arrayBuffer) {
+      try {
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+        const pdf = await loadingTask.promise;
+        if (pdf.numPages < 1) throw new Error("PDF contains 0 pages.");
+        const page = await pdf.getPage(1);
+        const scale = 2.0;
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const context = canvas.getContext('2d');
+        await page.render({ canvasContext: context, viewport }).promise;
+        return canvas.toDataURL('image/png');
+      } catch (e) {
+        console.warn("[DEBUG] Failed to render PDF preview from buffer:", e.message);
+        return "";
+      }
+    }
+
+    async function handlePublicUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const filename = file.name;
+
+      // Hide dropzone and outcomes temporarily
+      document.getElementById('dropzone-box').style.display = 'none';
+      document.getElementById('verify-outcomes-grid').style.display = 'none';
+      document.getElementById('card-success').style.display = 'none';
+      document.getElementById('card-error').style.display = 'none';
+      
+      const progressContainer = document.getElementById('public-upload-progress');
+      const progressFill = document.getElementById('public-progress-fill');
+      const percentLabel = document.getElementById('public-upload-percent');
+      document.getElementById('public-upload-filename').innerText = filename;
+
+      // Show loader
+      progressContainer.style.display = 'block';
+
+      let percentage = 0;
+      const interval = setInterval(async () => {
+        percentage += 20;
+        progressFill.style.width = percentage + '%';
+        percentLabel.innerText = percentage + '%';
+
+        if (percentage >= 100) {
+          clearInterval(interval);
+          
+          let verifiedSuccessfully = false;
+          let matchedCertificate = null;
+          let failReason = "Unknown verification error.";
+          let loadedIpfsDataUrl = "";
+          let workingIpfsGatewayUrl = "";
+
+          try {
+            console.log("[DEBUG] ── Starting Blockchain Certificate Verification ──");
+            console.log("[DEBUG] File:", filename);
+            console.log("[DEBUG] Note: User-uploaded PDF SHA-256 is NOT calculated or stored.");
+
+            // ── STEP 1: Extract full PDF text (PDF.js) ──
+            let fullText = await extractTextFromPDF(file);
+            console.log("[DEBUG] PDF.js text extraction result. Length:", fullText ? fullText.trim().length : 0);
+
+            // ── STEP 1b: OCR Fallback – triggered only when PDF.js returns empty/whitespace ──
+            let ocrWasTriggered = false;
+            if (!fullText || fullText.trim().length === 0) {
+              console.log("[DEBUG] PDF.js returned no readable text. Triggering OCR fallback...");
+              ocrWasTriggered = true;
+              try {
+                const renderedImageDataUrl = await convertPDFToImage(file);
+                const ocrResult = await Tesseract.recognize(renderedImageDataUrl, 'eng', {
+                  logger: m => {
+                    if (m.status === 'recognizing text') {
+                      console.log(`[DEBUG] OCR progress: ${(m.progress * 100).toFixed(0)}%`);
+                    }
+                  }
+                });
+
+                const ocrText = ocrResult.data.text;
+                if (ocrText && ocrText.trim().length > 0) {
+                  fullText = ocrText;
+                  console.log("[DEBUG] OCR text will be used for the verification pipeline.");
+                }
+              } catch (ocrErr) {
+                console.error("[DEBUG] OCR fallback error:", ocrErr.message);
+              }
+            }
+
+            if (!fullText || fullText.trim().length === 0) {
+              failReason = "Could not extract readable text from PDF certificate.";
+              throw new Error(failReason);
+            }
+
+            // ── STEP 2: Extract the 5 required fields ──
+            const extracted = parseCertificateText(fullText);
+            console.log("[DEBUG] Extracted 5 fields:", {
+              university: extracted.university,
+              candidateName: extracted.candidateName,
+              registrationNumber: extracted.registrationNumber,
+              graduationYear: extracted.graduationYear,
+              department: extracted.department
+            });
+
+            const missingFields = [];
+            if (!extracted.university || extracted.university === "Field not found") missingFields.push("University Name");
+            if (!extracted.candidateName || extracted.candidateName === "Field not found") missingFields.push("Candidate Name");
+            if (!extracted.registrationNumber || extracted.registrationNumber === "Field not found") missingFields.push("Registration Number");
+            if (!extracted.graduationYear || extracted.graduationYear === "Field not found") missingFields.push("Graduation Year");
+            if (!extracted.department || extracted.department === "Field not found") missingFields.push("Department");
+
+            if (missingFields.length > 0) {
+              failReason = `Could not extract all 5 required fields from PDF (missing: ${missingFields.join(', ')}).`;
+              throw new Error(failReason);
+            }
+
+            // ── STEP 3: Query Ethereum Sepolia smart contract ──
+            let allCertsRaw = [];
+            try {
+              if (window.BlockchainService && typeof window.BlockchainService.getAllCertificates === 'function') {
+                allCertsRaw = await window.BlockchainService.getAllCertificates();
+              } else {
+                const contract = await window.BlockchainService.getContract(false);
+                allCertsRaw = await contract.getAllCertificates();
+              }
+            } catch (rpcErr) {
+              console.error("[DEBUG] getAllCertificates RPC error:", rpcErr);
+              throw new Error(`Failed to query blockchain records: ${rpcErr.message || rpcErr}`);
+            }
+
+            console.log(`[DEBUG] Fetched ${allCertsRaw ? allCertsRaw.length : 0} certificate records from Sepolia smart contract.`);
+
+            // Normalize records into clean objects
+            const records = (allCertsRaw || []).map(r => ({
+              certificateId: r.certificateId || r[0] || '',
+              studentName: r.studentName || r[1] || '',
+              registrationNumber: r.registrationNumber || r[2] || '',
+              degree: r.degree || r[3] || '',
+              department: r.department || r[4] || '',
+              university: r.university || r[5] || '',
+              graduationYear: r.graduationYear !== undefined ? Number(r.graduationYear || r[6] || 0) : 0,
+              certificateHash: r.certificateHash || r[7] || '',
+              ipfsCID: r.ipfsCID || r[8] || '',
+              issuer: r.issuer || r[9] || '',
+              timestamp: r.timestamp || r[10] || 0,
+              valid: r.valid !== undefined ? Boolean(r.valid) : Boolean(r[11]),
+              revokeReason: r.revokeReason || r[12] || ''
+            }));
+
+            // ── STEP 4: Match all 5 fields against the SAME blockchain certificate record ──
+            let perfectMatch = null;
+            let partialMatch = null;
+            let partialReason = null;
+
+            for (const cert of records) {
+              const uMatch = fieldMatches(extracted.university, cert.university);
+              const nMatch = fieldMatches(extracted.candidateName, cert.studentName);
+              const rMatch = fieldMatches(extracted.registrationNumber, cert.registrationNumber);
+              const yMatch = yearMatches(extracted.graduationYear, cert.graduationYear);
+              const dMatch = fieldMatches(extracted.department, cert.department);
+
+              if (uMatch && nMatch && rMatch && yMatch && dMatch) {
+                perfectMatch = cert;
+                break;
+              }
+
+              // Identify specific field mismatch when a certificate candidate strongly corresponds to the extracted query
+              if (rMatch) {
+                // If registration number matches, check which other fields differ
+                partialMatch = cert;
+                if (!uMatch) {
+                  partialReason = `University name does not match blockchain record (Extracted: "${extracted.university}", On-chain: "${cert.university}").`;
+                } else if (!nMatch) {
+                  partialReason = `Candidate name does not match blockchain record (Extracted: "${extracted.candidateName}", On-chain: "${cert.studentName}").`;
+                } else if (!yMatch) {
+                  partialReason = `Graduation year does not match blockchain record (Extracted: "${extracted.graduationYear}", On-chain: "${cert.graduationYear}").`;
+                } else if (!dMatch) {
+                  partialReason = `Department does not match blockchain record (Extracted: "${extracted.department}", On-chain: "${cert.department}").`;
+                }
+              } else if (nMatch && uMatch && dMatch && yMatch && !rMatch) {
+                // All other 4 fields match, but registration number is different
+                partialMatch = cert;
+                partialReason = `Registration number does not match blockchain record (Extracted: "${extracted.registrationNumber}", On-chain: "${cert.registrationNumber}").`;
+              }
+            }
+
+            if (!perfectMatch) {
+              if (partialReason) {
+                failReason = partialReason;
+              } else {
+                failReason = "No matching certificate record found on blockchain matching all 5 extracted fields.";
+              }
+              throw new Error(failReason);
+            }
+
+            matchedCertificate = perfectMatch;
+            console.log("[DEBUG] ✓ Matched blockchain record:", matchedCertificate.certificateId);
+
+            // ── STEP 5: Verify certificate is valid and not revoked ──
+            if (matchedCertificate.valid === false) {
+              failReason = matchedCertificate.revokeReason
+                ? `Certificate has been revoked (Reason: ${matchedCertificate.revokeReason}).`
+                : "Certificate has been revoked by the issuing institution.";
+              throw new Error(failReason);
+            }
+
+            // ── STEP 6: Validate on-chain IPFS CID exists ──
+            const ipfsCID = matchedCertificate.ipfsCID;
+            if (!ipfsCID || ipfsCID.trim().length === 0) {
+              failReason = "IPFS CID not found on the matched blockchain record.";
+              throw new Error(failReason);
+            }
+
+            // ── STEP 7: Fetch original PDF from Pinata/IPFS (and verify not PNG preview) ──
+            console.log("[DEBUG] Fetching original PDF document from IPFS CID:", ipfsCID);
+            const ipfsResult = await fetchOriginalPdfFromIpfs(ipfsCID);
+            workingIpfsGatewayUrl = ipfsResult.gatewayUrl;
+
+            // ── STEP 8: Calculate SHA-256 of the IPFS-retrieved PDF (never user-uploaded PDF) ──
+            const computedIpfsPdfHash = await computeSha256Hex(ipfsResult.arrayBuffer);
+            const onChainHash = normalizeHashHex(matchedCertificate.certificateHash);
+
+            console.log("[DEBUG] Blockchain certificateHash :", onChainHash);
+            console.log("[DEBUG] Computed IPFS PDF SHA-256 :", computedIpfsPdfHash);
+
+            // ── STEP 9: Compare Blockchain Hash with IPFS PDF Hash ──
+            if (computedIpfsPdfHash !== onChainHash) {
+              failReason = `Cryptographic mismatch: Blockchain hash does not match original IPFS PDF document hash (Blockchain: ${onChainHash}, IPFS PDF: ${computedIpfsPdfHash}).`;
+              throw new Error(failReason);
+            }
+
+            console.log("[DEBUG] ✓ Cryptographic SHA-256 integrity verified!");
+
+            // ── STEP 10: Render preview from the original IPFS PDF ──
+            loadedIpfsDataUrl = await renderPdfBufferToDataUrl(ipfsResult.arrayBuffer);
+
+            verifiedSuccessfully = true;
+            console.log("[DEBUG] ✓ All verification checks passed successfully!");
+
+          } catch (err) {
+            console.error("[DEBUG] Verification failed:", err.message);
+            if (failReason === "Unknown verification error." || !failReason) {
+              failReason = err.message;
+            }
+          }
+
+          setTimeout(() => {
+            // Hide progress
+            progressContainer.style.display = 'none';
+            // Show verification dashboard container
+            document.getElementById('verify-outcomes-grid').style.display = 'grid';
+            document.getElementById('reset-verify-btn-container').style.display = 'block';
+
+            if (verifiedSuccessfully && matchedCertificate) {
+              // Populate Success details strictly from the BLOCKCHAIN record
+              const studentName = matchedCertificate.studentName || '';
+              const registerId = matchedCertificate.registrationNumber || '';
+              const department = matchedCertificate.department || '';
+              let deg = matchedCertificate.degree || '';
+              if (deg === 'bs') deg = 'Bachelor of Science (B.S.)';
+              else if (deg === 'ms') deg = 'Master of Science (M.S.)';
+              else if (deg === 'phd') deg = 'Doctor of Philosophy (Ph.D.)';
+
+              const gradYearStr = matchedCertificate.graduationYear ? matchedCertificate.graduationYear.toString() : '';
+              const university = matchedCertificate.university || '';
+
+              document.getElementById('res-student-name').innerText = studentName;
+              document.getElementById('res-register-id').innerText = registerId;
+              
+              if (deg && department) {
+                document.getElementById('res-degree').innerText = deg.toLowerCase().includes(department.toLowerCase()) ? deg : `${deg} in ${department}`;
+              } else {
+                document.getElementById('res-degree').innerText = deg || department || 'Academic Credential';
+              }
+              
+              document.getElementById('res-department').innerText = department;
+              document.getElementById('res-year').innerText = gradYearStr;
+              document.getElementById('res-university').innerText = university;
+              
+              // Show Stored Image from on-chain ipfsCID
+              const directGatewayLink = workingIpfsGatewayUrl || (window.resolveIpfsUrl ? window.resolveIpfsUrl(matchedCertificate.ipfsCID) : matchedCertificate.ipfsCID);
+              
+              if (loadedIpfsDataUrl) {
+                document.getElementById('res-stored-image').src = loadedIpfsDataUrl;
+                document.getElementById('res-stored-image-container').style.display = 'block';
+              } else {
+                document.getElementById('res-stored-image-container').style.display = 'none';
+              }
+
+              const ipfsLink = document.getElementById('res-ipfs-link');
+              if (ipfsLink) {
+                if (directGatewayLink && directGatewayLink.startsWith('http')) {
+                  ipfsLink.href = directGatewayLink;
+                  ipfsLink.style.display = 'inline-flex';
+                } else {
+                  ipfsLink.style.display = 'none';
+                }
+              }
+
+              // Indicate Original Certificate and successful verification
+              document.getElementById('res-block-info').innerText = "✓ Certificate Verified Successfully on Ethereum Sepolia";
+              document.getElementById('card-success').querySelector('.result-header-ok span').innerText = "Original Certificate";
+              
+              document.getElementById('card-success').style.display = 'block';
+              document.getElementById('card-error').style.display = 'none';
+            } else {
+              // Populate fail text and show failure reason
+              document.getElementById('card-error').querySelector('.result-header-error span').innerText = "Certificate Verification Failed";
+              document.getElementById('card-error').querySelector('h4').innerText = "Certificate Verification Failed";
+              document.getElementById('card-error').querySelector('p').innerText = "The Uploaded Certificate Could Not Be Verified";
+              
+              // Show visual failure reason
+              document.getElementById('res-error-reason').innerText = failReason;
+              document.getElementById('res-error-reason-container').style.display = 'block';
+
+              document.getElementById('card-success').style.display = 'none';
+              document.getElementById('card-error').style.display = 'block';
+            }
+          }, 300);
+        }
+      }, 70);
+    }
+
+    function resetPublicVerification() {
+      // Clear input
+      document.getElementById('public-verify-input').value = '';
+      
+      // Hide buttons
+      document.getElementById('reset-verify-btn-container').style.display = 'none';
+      
+      // Show default Dropzone
+      document.getElementById('dropzone-box').style.display = 'flex';
+      
+      // Clean success dynamic states
+      document.getElementById('res-stored-image-container').style.display = 'none';
+      document.getElementById('res-stored-image').src = '';
+      const ipfsLink = document.getElementById('res-ipfs-link');
+      if (ipfsLink) ipfsLink.style.display = 'none';
+
+      // Clean error dynamic states
+      document.getElementById('res-error-reason-container').style.display = 'none';
+      document.getElementById('res-error-reason').innerText = 'None';
+
+      // Reset demonstration mode display
+      document.getElementById('card-success').style.display = 'block';
+      document.getElementById('card-error').style.display = 'block';
+    }
+  </script>
+
+</body>
+</html>
