@@ -72,9 +72,9 @@
    * Retrieve active Pinata credentials (from window, localStorage, or config constants)
    */
   function getActiveCredentials(override = {}) {
-    const jwt = override.jwt || window.PINATA_JWT || localStorage.getItem('pinata_jwt') || '';
-    const apiKey = override.apiKey || window.PINATA_API_KEY || localStorage.getItem('pinata_api_key') || '';
-    const apiSecret = override.apiSecret || window.PINATA_API_SECRET || localStorage.getItem('pinata_api_secret') || '';
+    const jwt = override.jwt || '';
+    const apiKey = override.apiKey || '';
+    const apiSecret = override.apiSecret || '';
     return {
       jwt: typeof jwt === 'string' ? jwt.replace(/\s/g, '') : '',
       apiKey: typeof apiKey === 'string' ? apiKey.trim() : '',

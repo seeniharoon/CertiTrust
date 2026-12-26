@@ -1083,6 +1083,8 @@
     }
 
     function logoutUnivNode() {
+      if (window.clearUniversityConfig) window.clearUniversityConfig();
+      fetch('/api/university/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
       sessionStorage.removeItem('uni_session');
       window.location.href = 'index.html';
     }
@@ -3053,6 +3055,15 @@
       }
 
       window.BlockchainService.setContractAddress(address);
+      if (typeof currentUniversity !== 'undefined' && currentUniversity && currentUniversity.id) {
+        const csrf = window.getCsrfToken ? window.getCsrfToken() : '';
+        fetch('/api/university/config', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+          body: JSON.stringify({ universityId: currentUniversity.id, contractAddress: address })
+        }).catch(e => console.warn('[Setup] Could not persist contract address to server:', e));
+      }
       if (statusBox) { statusBox.style.background = '#f0fdf4'; statusBox.style.borderColor = '#bbf7d0'; statusBox.style.color = '#166534'; }
       if (statusText) statusText.innerHTML = `Status: <strong>Contract Address Saved</strong> — ${address.substring(0,10)}...${address.slice(-6)}`;
 
@@ -3075,6 +3086,7 @@
       if (!statusBox || !statusText) return;
 
       const credentials = {
+        universityId: (typeof currentUniversity !== 'undefined' && currentUniversity) ? currentUniversity.id : '',
         apiKey: pinataKey ? pinataKey.value.trim() : '',
         apiSecret: pinataSecret ? pinataSecret.value.trim() : '',
         // Use the full raw value — no truncation on the JWT
@@ -3125,6 +3137,7 @@
       const btn = document.getElementById('btn-save-pinata');
 
       const credentials = {
+        universityId: (typeof currentUniversity !== 'undefined' && currentUniversity) ? currentUniversity.id : '',
         apiKey: pinataKey ? pinataKey.value.trim() : '',
         apiSecret: pinataSecret ? pinataSecret.value.trim() : '',
         // Use the full raw value — no truncation on the JWT

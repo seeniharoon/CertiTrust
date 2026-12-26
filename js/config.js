@@ -66,40 +66,61 @@ const DEFAULT_PINATA_JWT = "";
 const DEFAULT_PINATA_API_KEY = "";
 const DEFAULT_PINATA_API_SECRET = "";
 
-window.PINATA_GATEWAY = (localStorage.getItem('pinata_gateway') || DEFAULT_PINATA_GATEWAY).replace(/\/+$/, '');
-window.PINATA_JWT = (localStorage.getItem('pinata_jwt') || DEFAULT_PINATA_JWT).replace(/\s/g, '');
-window.PINATA_API_KEY = (localStorage.getItem('pinata_api_key') || DEFAULT_PINATA_API_KEY).trim();
-window.PINATA_API_SECRET = (localStorage.getItem('pinata_api_secret') || DEFAULT_PINATA_API_SECRET).trim();
+window.PINATA_GATEWAY = DEFAULT_PINATA_GATEWAY.replace(/\/+$/, '');
+window.PINATA_JWT = "";
+window.PINATA_API_KEY = "";
+window.PINATA_API_SECRET = "";
+window.UNIVERSITY_CONFIG_STATUS = "Not Configured";
 
-function updatePinataConfig(gateway, jwt, apiKey, apiSecret) {
+function updatePinataConfig(gateway) {
     if (gateway) {
-        localStorage.setItem('pinata_gateway', gateway.trim().replace(/\/+$/, ''));
         window.PINATA_GATEWAY = gateway.trim().replace(/\/+$/, '');
-    }
-    if (jwt !== undefined && jwt !== null) {
-        const cleanJwt = jwt.replace(/\s/g, '');
-        localStorage.setItem('pinata_jwt', cleanJwt);
-        window.PINATA_JWT = cleanJwt;
-    }
-    if (apiKey !== undefined && apiKey !== null) {
-        localStorage.setItem('pinata_api_key', apiKey.trim());
-        window.PINATA_API_KEY = apiKey.trim();
-    }
-    if (apiSecret !== undefined && apiSecret !== null) {
-        localStorage.setItem('pinata_api_secret', apiSecret.trim());
-        window.PINATA_API_SECRET = apiSecret.trim();
     }
 }
 
-function resetPinataConfig() {
+function clearUniversityConfig() {
     localStorage.removeItem('pinata_gateway');
     localStorage.removeItem('pinata_jwt');
     localStorage.removeItem('pinata_api_key');
     localStorage.removeItem('pinata_api_secret');
+    localStorage.removeItem('contract_address');
+    sessionStorage.removeItem('university_session_token');
     window.PINATA_GATEWAY = DEFAULT_PINATA_GATEWAY;
-    window.PINATA_JWT = DEFAULT_PINATA_JWT;
-    window.PINATA_API_KEY = DEFAULT_PINATA_API_KEY;
-    window.PINATA_API_SECRET = DEFAULT_PINATA_API_SECRET;
+    window.PINATA_JWT = "";
+    window.PINATA_API_KEY = "";
+    window.PINATA_API_SECRET = "";
+    window.CONTRACT_ADDRESS = "";
+    window.UNIVERSITY_CONFIG_STATUS = "Not Configured";
+}
+
+function resetPinataConfig() {
+    clearUniversityConfig();
+}
+
+function getCsrfToken() {
+    const match = document.cookie.match(/(?:^|;\s*)certitrust_csrf=([^;]*)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+async function loadUniversityConfig(universityId) {
+    clearUniversityConfig();
+    if (!universityId) return null;
+    try {
+        const res = await fetch(`/api/university/config?universityId=${encodeURIComponent(universityId)}`, {
+            credentials: 'same-origin'
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && data.success) {
+            window.CONTRACT_ADDRESS = data.contractAddress || "";
+            window.PINATA_GATEWAY = (data.gateway || DEFAULT_PINATA_GATEWAY).replace(/\/+$/, '');
+            window.UNIVERSITY_CONFIG_STATUS = data.status || "Not Configured";
+        }
+        return data;
+    } catch (e) {
+        console.warn("[Config] Could not load university config:", e.message);
+        return null;
+    }
 }
 
 // ----------------------------------------------------

@@ -249,13 +249,298 @@ async function handleApiRequest(req, res, parsedUrl) {
     return;
   }
 
+  // Supabase & Per-University Config Helpers
+  const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://jrwdmlihfpldwdjdcrid.supabase.co').replace(/\/+$/, '');
+  const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || 'sb_publishable_DrGCnuJGI_J3mZij14GPmQ_o6_HZ2Pd';
+  const KLU_UNIVERSITY_ID = 'aca56cf9-dde2-4a4f-b62f-0af2401c478f';
+
+  async function supabaseFetch(pathWithQuery, options = {}) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${pathWithQuery}`, {
+      ...options,
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      }
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  const SESSION_SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update((process.env.PINATA_API_SECRET || 'certitrust-dev-secret') + (process.env.SUPABASE_SERVICE_ROLE_KEY || '')).digest('hex');
+
+  function signUniversityToken(universityId, username, ttlMs = 12 * 60 * 60 * 1000) {
+    const payload = { universityId, username, exp: Date.now() + ttlMs };
+    const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    const sig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+    return `${encoded}.${sig}`;
+  }
+
+  function verifyUniversityToken(token) {
+    if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const [encoded, sig] = parts;
+    const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+    try {
+      const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+      if (!payload || !payload.universityId || !payload.exp || Date.now() > payload.exp) return null;
+      return payload;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function parseCookies(req) {
+    const list = {};
+    const rc = req.headers.cookie;
+    if (!rc) return list;
+    rc.split(';').forEach(cookie => {
+      const parts = cookie.split('=');
+      const key = parts.shift().trim();
+      const val = decodeURIComponent(parts.join('='));
+      if (key) list[key] = val;
+    });
+    return list;
+  }
+
+  function isHttpsRequest(req) {
+    return Boolean(req.socket && req.socket.encrypted) || (req.headers['x-forwarded-proto'] === 'https');
+  }
+
+  async function verifyUniversityOwnership(req, requestedUniversityId) {
+    const cookies = parseCookies(req);
+    const token = cookies['certitrust_session'] || '';
+    const payload = verifyUniversityToken(token);
+    if (!payload) {
+      return { valid: false, status: 401, error: 'Unauthorized: Missing, invalid, or expired session cookie.' };
+    }
+    if (req.method === 'POST' || req.method === 'PUT' || req.method === 'DELETE') {
+      const csrfCookie = cookies['certitrust_csrf'] || '';
+      const csrfHeader = (req.headers['x-csrf-token'] || '').trim();
+      if (!csrfCookie || !csrfHeader || csrfCookie !== csrfHeader) {
+        return { valid: false, status: 403, error: 'Forbidden: Invalid or missing CSRF token.' };
+      }
+    }
+    if (requestedUniversityId && String(requestedUniversityId).trim() !== payload.universityId) {
+      return { valid: false, status: 403, error: 'Forbidden: Cross-university access denied.' };
+    }
+    const { ok, data } = await supabaseFetch(`universities?id=eq.${encodeURIComponent(payload.universityId)}&select=id,name,username,status`);
+    if (!ok || !Array.isArray(data) || data.length === 0) {
+      return { valid: false, status: 403, error: 'Unauthorized: University account not found.' };
+    }
+    return { valid: true, university: data[0] };
+  }
+
+  // POST /api/university/login - issues HttpOnly, SameSite=Strict session cookie + CSRF cookie
+  if (pathname === '/api/university/login' && method === 'POST') {
+    try {
+      const rawBody = await getRequestBody(req);
+      const { username, password } = JSON.parse(rawBody.toString('utf8'));
+      if (!username || !password) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, message: 'Username and password are required.' }));
+        return;
+      }
+      const { ok, data } = await supabaseFetch(`universities?username=eq.${encodeURIComponent(String(username).trim())}&select=id,name,username,password,status`);
+      if (!ok || !Array.isArray(data) || data.length === 0 || data[0].password !== password) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, message: 'Invalid university credentials.' }));
+        return;
+      }
+      const uni = data[0];
+      const token = signUniversityToken(uni.id, uni.username);
+      const csrfToken = crypto.randomBytes(24).toString('hex');
+      const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Set-Cookie': [
+          `certitrust_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Strict; Max-Age=43200${secureFlag}`,
+          `certitrust_csrf=${encodeURIComponent(csrfToken)}; Path=/; SameSite=Strict; Max-Age=43200${secureFlag}`
+        ]
+      });
+      res.end(JSON.stringify({
+        success: true,
+        university: { id: uni.id, name: uni.name, username: uni.username, status: uni.status }
+      }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, message: 'Login error.' }));
+    }
+    return;
+  }
+
+  // POST /api/university/logout - clears HttpOnly session & CSRF cookies
+  if (pathname === '/api/university/logout' && method === 'POST') {
+    const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Set-Cookie': [
+        `certitrust_session=; HttpOnly; Path=/; SameSite=Strict; Max-Age=0${secureFlag}`,
+        `certitrust_csrf=; Path=/; SameSite=Strict; Max-Age=0${secureFlag}`
+      ]
+    });
+    res.end(JSON.stringify({ success: true, message: 'Logged out.' }));
+    return;
+  }
+
+  async function getUniversityConfig(uniId) {
+    const { ok, data } = await supabaseFetch(`university_configs?university_id=eq.${encodeURIComponent(uniId)}&select=*`);
+    let row = (ok && Array.isArray(data) && data.length > 0) ? data[0] : null;
+    // Preserve Kalasalingam's existing .env credentials exclusively for KLU if DB row is not yet populated
+    if (uniId === KLU_UNIVERSITY_ID) {
+      const envJwt = (process.env.PINATA_JWT || '').replace(/\s/g, '');
+      const envKey = (process.env.PINATA_API_KEY || '').trim();
+      const envSec = (process.env.PINATA_API_SECRET || '').trim();
+      const envGw = (process.env.PINATA_GATEWAY || 'https://azure-giant-rodent-714.mypinata.cloud').replace(/\/+$/, '');
+      if (!row) {
+        row = {
+          university_id: KLU_UNIVERSITY_ID,
+          contract_address: '0x1CE97eD82264E3df8d3315279A0cEeb28EbAa462',
+          pinata_jwt: envJwt,
+          pinata_api_key: envKey,
+          pinata_api_secret: envSec,
+          pinata_gateway: envGw,
+          status: 'Configured'
+        };
+      } else {
+        if (!row.pinata_jwt && envJwt) row.pinata_jwt = envJwt;
+        if (!row.pinata_api_key && envKey) row.pinata_api_key = envKey;
+        if (!row.pinata_api_secret && envSec) row.pinata_api_secret = envSec;
+        if (!row.pinata_gateway) row.pinata_gateway = envGw;
+        if (!row.contract_address) row.contract_address = '0x1CE97eD82264E3df8d3315279A0cEeb28EbAa462';
+      }
+    }
+    return row;
+  }
+
+  function buildPinataHeadersFromConfig(cfg) {
+    if (!cfg) return {};
+    const jwt = (cfg.pinata_jwt || '').replace(/\s/g, '');
+    const apiKey = (cfg.pinata_api_key || '').trim();
+    const apiSecret = (cfg.pinata_api_secret || '').trim();
+    if (jwt) return { 'Authorization': `Bearer ${jwt}` };
+    if (apiKey && apiSecret) return { 'pinata_api_key': apiKey, 'pinata_secret_api_key': apiSecret };
+    return {};
+  }
+
+  // 0. GET / POST /api/university/config
+  if (pathname === '/api/university/config' && method === 'GET') {
+    const queryUniId = parsedUrl.searchParams.get('universityId');
+    const auth = await verifyUniversityOwnership(req, queryUniId);
+    if (!auth.valid) {
+      res.writeHead(auth.status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, message: auth.error }));
+      return;
+    }
+    const cfg = await getUniversityConfig(auth.university.id);
+    const hasJwt = Boolean(cfg && cfg.pinata_jwt);
+    const hasApiKey = Boolean(cfg && cfg.pinata_api_key && cfg.pinata_api_secret);
+    const apiKey = (cfg && cfg.pinata_api_key) || '';
+    const maskedKey = apiKey ? (apiKey.slice(0, 4) + '••••••••' + apiKey.slice(-4)) : '';
+    const gateway = ((cfg && cfg.pinata_gateway) || 'https://azure-giant-rodent-714.mypinata.cloud').replace(/\/+$/, '');
+    const contractAddress = (cfg && cfg.contract_address) || '';
+    const isConfigured = Boolean(contractAddress && (hasJwt || hasApiKey));
+    const status = (cfg && cfg.status) || (isConfigured ? 'Configured' : 'Not Configured');
+
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      success: true,
+      universityId: auth.university.id,
+      contractAddress,
+      gateway,
+      hasJwt,
+      hasApiKey,
+      maskedApiKey: maskedKey,
+      configured: isConfigured,
+      status
+    }));
+    return;
+  }
+
+  if (pathname === '/api/university/config' && method === 'POST') {
+    try {
+      const rawBody = await getRequestBody(req);
+      const body = JSON.parse(rawBody.toString('utf8'));
+      const auth = await verifyUniversityOwnership(req, body.universityId);
+      if (!auth.valid) {
+        res.writeHead(auth.status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, message: auth.error }));
+        return;
+      }
+
+      const existing = await getUniversityConfig(auth.university.id) || {};
+      const updates = {
+        university_id: auth.university.id,
+        contract_address: body.contractAddress !== undefined ? String(body.contractAddress).trim() : (existing.contract_address || ''),
+        pinata_api_key: body.apiKey !== undefined && body.apiKey !== '' ? String(body.apiKey).trim() : (existing.pinata_api_key || ''),
+        pinata_api_secret: body.apiSecret !== undefined && body.apiSecret !== '' ? String(body.apiSecret).trim() : (existing.pinata_api_secret || ''),
+        pinata_jwt: body.jwt !== undefined && body.jwt !== '' ? String(body.jwt).replace(/\s/g, '') : (existing.pinata_jwt || ''),
+        pinata_gateway: body.gateway ? String(body.gateway).trim().replace(/\/+$/, '') : (existing.pinata_gateway || 'https://azure-giant-rodent-714.mypinata.cloud'),
+        updated_at: new Date().toISOString()
+      };
+
+      const hasPinata = Boolean(updates.pinata_jwt || (updates.pinata_api_key && updates.pinata_api_secret));
+      if (body.apiKey || body.apiSecret || body.jwt) {
+        const testHeaders = buildPinataHeadersFromConfig(updates);
+        const testRes = await fetch('https://api.pinata.cloud/data/testAuthentication', { method: 'GET', headers: testHeaders });
+        if (!testRes.ok) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, message: `Invalid Pinata credentials (HTTP ${testRes.status}).` }));
+          return;
+        }
+      }
+
+      updates.status = (updates.contract_address && hasPinata) ? 'Configured' : 'Not Configured';
+
+      const upsertRes = await supabaseFetch('university_configs?on_conflict=university_id', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(updates)
+      });
+
+      if (!upsertRes.ok) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, message: 'Failed to save configuration to database.' }));
+        return;
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        success: true,
+        message: 'University configuration saved securely.',
+        status: updates.status,
+        contractAddress: updates.contract_address,
+        gateway: updates.pinata_gateway
+      }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, message: 'Failed to save configuration: ' + err.message }));
+    }
+    return;
+  }
+
   // 1. GET /api/pinata/status
   if (pathname === '/api/pinata/status' && method === 'GET') {
-    const hasJwt = Boolean(process.env.PINATA_JWT);
-    const hasApiKey = Boolean(process.env.PINATA_API_KEY && process.env.PINATA_API_SECRET);
-    const apiKey = process.env.PINATA_API_KEY || '';
+    const queryUniId = parsedUrl.searchParams.get('universityId');
+    const auth = await verifyUniversityOwnership(req, queryUniId);
+    if (!auth.valid) {
+      res.writeHead(auth.status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ configured: false, message: auth.error }));
+      return;
+    }
+    const cfg = await getUniversityConfig(auth.university.id);
+    const hasJwt = Boolean(cfg && cfg.pinata_jwt);
+    const hasApiKey = Boolean(cfg && cfg.pinata_api_key && cfg.pinata_api_secret);
+    const apiKey = (cfg && cfg.pinata_api_key) || '';
     const maskedKey = apiKey ? (apiKey.slice(0, 4) + '••••••••' + apiKey.slice(-4)) : '';
-    const gateway = (process.env.PINATA_GATEWAY || 'https://azure-giant-rodent-714.mypinata.cloud').replace(/\/+$/, '');
+    const gateway = ((cfg && cfg.pinata_gateway) || 'https://azure-giant-rodent-714.mypinata.cloud').replace(/\/+$/, '');
 
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
@@ -279,7 +564,14 @@ async function handleApiRequest(req, res, parsedUrl) {
         payload = {};
       }
 
-      const headers = getPinataAuthHeaders(payload);
+      const auth = await verifyUniversityOwnership(req, payload.universityId);
+      let headers = {};
+      if (payload.jwt || (payload.apiKey && payload.apiSecret)) {
+        headers = getPinataAuthHeaders(payload);
+      } else if (auth.valid) {
+        const cfg = await getUniversityConfig(auth.university.id);
+        headers = buildPinataHeadersFromConfig(cfg);
+      }
       if (Object.keys(headers).length === 0) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, message: "Pinata credentials not configured." }));
@@ -309,7 +601,13 @@ async function handleApiRequest(req, res, parsedUrl) {
   if (pathname === '/api/pinata/config' && method === 'POST') {
     try {
       const rawBody = await getRequestBody(req);
-      const { apiKey, apiSecret, jwt, gateway } = JSON.parse(rawBody.toString('utf8'));
+      const { universityId, apiKey, apiSecret, jwt, gateway } = JSON.parse(rawBody.toString('utf8'));
+      const auth = await verifyUniversityOwnership(req, universityId);
+      if (!auth.valid) {
+        res.writeHead(auth.status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, message: auth.error }));
+        return;
+      }
 
       // Validate credentials against Pinata first
       const testHeaders = getPinataAuthHeaders({ apiKey, apiSecret, jwt });
@@ -330,23 +628,29 @@ async function handleApiRequest(req, res, parsedUrl) {
         return;
       }
 
-      // Persist to .env and memory
-      const updates = {};
-      if (apiKey !== undefined && apiKey !== null) updates.PINATA_API_KEY = String(apiKey).trim();
-      if (apiSecret !== undefined && apiSecret !== null) updates.PINATA_API_SECRET = String(apiSecret).trim();
-      // Strip ALL whitespace from JWT — Pinata JWTs have no spaces; internal \n from paste breaks .env
-      if (jwt !== undefined && jwt !== null) updates.PINATA_JWT = String(jwt).replace(/\s/g, '');
-      if (gateway !== undefined && gateway !== null && String(gateway).trim()) {
-        updates.PINATA_GATEWAY = String(gateway).trim().replace(/\/+$/, '');
-      }
+      const existing = await getUniversityConfig(auth.university.id) || {};
+      const updates = {
+        university_id: auth.university.id,
+        contract_address: existing.contract_address || '',
+        pinata_api_key: (apiKey !== undefined && apiKey !== null) ? String(apiKey).trim() : (existing.pinata_api_key || ''),
+        pinata_api_secret: (apiSecret !== undefined && apiSecret !== null) ? String(apiSecret).trim() : (existing.pinata_api_secret || ''),
+        pinata_jwt: (jwt !== undefined && jwt !== null) ? String(jwt).replace(/\s/g, '') : (existing.pinata_jwt || ''),
+        pinata_gateway: (gateway !== undefined && gateway !== null && String(gateway).trim()) ? String(gateway).trim().replace(/\/+$/, '') : (existing.pinata_gateway || 'https://azure-giant-rodent-714.mypinata.cloud'),
+        updated_at: new Date().toISOString()
+      };
+      updates.status = (updates.contract_address && (updates.pinata_jwt || (updates.pinata_api_key && updates.pinata_api_secret))) ? 'Configured' : 'Not Configured';
 
-      saveEnv(updates);
+      await supabaseFetch('university_configs?on_conflict=university_id', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(updates)
+      });
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         success: true,
         message: "Pinata configuration validated and saved securely.",
-        gateway: process.env.PINATA_GATEWAY
+        gateway: updates.pinata_gateway
       }));
     } catch (err) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -359,7 +663,15 @@ async function handleApiRequest(req, res, parsedUrl) {
   if (pathname === '/api/pinata/upload' && method === 'POST') {
     try {
       const contentType = req.headers['content-type'] || '';
-      const authHeaders = getPinataAuthHeaders();
+      const queryUniId = parsedUrl.searchParams.get('universityId');
+      const auth = await verifyUniversityOwnership(req, queryUniId);
+      if (!auth.valid) {
+        res.writeHead(auth.status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: auth.error }));
+        return;
+      }
+      const cfg = await getUniversityConfig(auth.university.id);
+      const authHeaders = buildPinataHeadersFromConfig(cfg);
 
       if (Object.keys(authHeaders).length === 0) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
