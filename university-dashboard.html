@@ -554,9 +554,9 @@
 
 
                 <!-- Status alert box -->
-                <div id="cfg-contract-status-box" style="padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.75rem; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <div id="cfg-contract-status-box" style="padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.75rem; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span id="cfg-contract-status-text">Status: <strong>Contract Connected</strong></span>
+                  <span id="cfg-contract-status-text">Status: <strong>Not Configured</strong></span>
                 </div>
               </div>
 
@@ -585,7 +585,7 @@
                       <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">Secure Server-Side IPFS Storage Engine</p>
                     </div>
                   </div>
-                  <span id="cfg-pinata-badge" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; background: #dcfce7; color: #166534; font-weight: 600;">✓ Connected</span>
+                  <span id="cfg-pinata-badge" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; background: #fef2f2; color: #991b1b; font-weight: 600;">Not Configured</span>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 0.85rem;">
@@ -1075,17 +1075,35 @@
       const cfg = await window.loadUniversityConfig(currentUniversity.id);
       const addrInput = document.getElementById('cfg-contract-address');
       const ethLink = document.getElementById('setup-etherscan-link');
+      const contractBox = document.getElementById('cfg-contract-status-box');
+      const contractText = document.getElementById('cfg-contract-status-text');
       const pinataStatus = document.getElementById('cfg-pinata-status-text');
       const pinataBox = document.getElementById('cfg-pinata-status-box');
-      if (addrInput) addrInput.value = (cfg && cfg.contractAddress) ? cfg.contractAddress : '';
-      if (ethLink && cfg && cfg.contractAddress) ethLink.href = `https://sepolia.etherscan.io/address/${cfg.contractAddress}`;
+      const pinataBadge = document.getElementById('cfg-pinata-badge');
+
+      const hasContract = Boolean(cfg && cfg.contractAddress);
+      if (addrInput) addrInput.value = hasContract ? cfg.contractAddress : '';
+      if (ethLink && hasContract) ethLink.href = `https://sepolia.etherscan.io/address/${cfg.contractAddress}`;
+      if (contractText) {
+        if (hasContract) {
+          contractText.innerHTML = 'Status: <strong>Contract Configured</strong>';
+          if (contractBox) { contractBox.style.background = '#f0fdf4'; contractBox.style.borderColor = '#bbf7d0'; contractBox.style.color = '#166534'; }
+        } else {
+          contractText.innerHTML = 'Status: <strong>Not Configured</strong>';
+          if (contractBox) { contractBox.style.background = '#fef2f2'; contractBox.style.borderColor = '#fecaca'; contractBox.style.color = '#991b1b'; }
+        }
+      }
+
+      const hasPinata = Boolean(cfg && (cfg.hasJwt || cfg.hasApiKey));
       if (pinataStatus) {
-        if (cfg && (cfg.hasJwt || cfg.hasApiKey)) {
+        if (hasPinata) {
           pinataStatus.innerHTML = 'Status: <strong>Pinata Connected</strong>';
           if (pinataBox) { pinataBox.style.background = '#f0fdf4'; pinataBox.style.borderColor = '#bbf7d0'; pinataBox.style.color = '#166534'; }
+          if (pinataBadge) { pinataBadge.textContent = '✓ Connected'; pinataBadge.style.background = '#dcfce7'; pinataBadge.style.color = '#166534'; }
         } else {
           pinataStatus.innerHTML = 'Status: <strong>Not Configured</strong>';
           if (pinataBox) { pinataBox.style.background = '#fef2f2'; pinataBox.style.borderColor = '#fecaca'; pinataBox.style.color = '#991b1b'; }
+          if (pinataBadge) { pinataBadge.textContent = 'Not Configured'; pinataBadge.style.background = '#fef2f2'; pinataBadge.style.color = '#991b1b'; }
         }
       }
     }
