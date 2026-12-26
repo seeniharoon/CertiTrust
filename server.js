@@ -214,11 +214,11 @@ function getRequestBody(req) {
   });
 }
 
-// Helper: build Pinata authentication headers
+// Helper: build Pinata authentication headers (strictly from explicit config, no global .env fallback)
 function getPinataAuthHeaders(overrideConfig = {}) {
-  const jwt = overrideConfig.jwt || process.env.PINATA_JWT;
-  const apiKey = overrideConfig.apiKey || process.env.PINATA_API_KEY;
-  const apiSecret = overrideConfig.apiSecret || process.env.PINATA_API_SECRET;
+  const jwt = overrideConfig.jwt || '';
+  const apiKey = overrideConfig.apiKey || '';
+  const apiSecret = overrideConfig.apiSecret || '';
 
   const headers = {};
   if (jwt) {
