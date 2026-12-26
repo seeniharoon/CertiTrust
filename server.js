@@ -745,9 +745,15 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`====================================================`);
-  console.log(`CertiTrust Server active at: http://localhost:${PORT}`);
-  console.log(`Secure Pinata IPFS proxy ready under: /api/pinata/*`);
-  console.log(`====================================================`);
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`====================================================`);
+    console.log(`CertiTrust Server active at: http://localhost:${PORT}`);
+    console.log(`Secure Pinata IPFS proxy ready under: /api/pinata/*`);
+    console.log(`====================================================`);
+  });
+}
+
+module.exports = (req, res) => {
+  server.emit('request', req, res);
+};

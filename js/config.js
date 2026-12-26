@@ -1,4 +1,4 @@
-// Enforce local-only execution environment (localhost, loopback, or private LAN IPs)
+// Environment check: allow localhost, local LAN IPs, and production HTTPS/Vercel domains
 const hostname = window.location.hostname;
 const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' ||
                     hostname === '0.0.0.0' || hostname === '::1' || hostname === '[::1]' ||
@@ -6,8 +6,9 @@ const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' ||
 const isLocalIP = /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
                   /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
                   /^172\.(?:1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(hostname);
+const isProduction = hostname.endsWith('.vercel.app') || window.location.protocol === 'https:';
 
-if (!isLocalhost && !isLocalIP) {
+if (!isLocalhost && !isLocalIP && !isProduction) {
     document.documentElement.innerHTML = `
         <div style="font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; width: 100vw; background-color: #0f172a; color: #f8fafc; text-align: center; box-sizing: border-box; padding: 2rem; position: fixed; top: 0; left: 0; z-index: 9999999;">
             <div style="background-color: #1e293b; padding: 2.5rem; border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3); border: 1px solid #334155; max-width: 500px; width: 100%;">
